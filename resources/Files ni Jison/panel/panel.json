@@ -65,7 +65,8 @@
                 "action" : "MENU_EXIT",
                 "isLocked" : false
             }
-        }
+        },
+        "panels" : []
     },
     "Mode_Selection" : {
         "background" : "sprites/UI backgrounds/Selection.png",
@@ -82,7 +83,9 @@
                     "pressed" : {
                         "position" : { "x" : 1260, "y" : 0 }
                     },
-                    "locked" : null
+                    "locked" : {
+                        "position" : { "x" : 1260, "y" : 0 }
+                    }
                 },
                 "position" : { "x" : 0.3, "y" : 0.57 },
                 "dimension" : { "width" : 195, "height" : 420 },
@@ -152,7 +155,8 @@
                 "action" : "SELECTION_BACK",
                 "isLocked" : false
             }
-        }
+        },
+        "panels" : []
     },
     "Campaign_Map" : {
         "background" : "sprites/UI backgrounds/CampaignMap.png",
@@ -388,7 +392,8 @@
                 "action" : "CAMPAIGN_BACK",
                 "isLocked" : false
             }
-        }
+        },
+        "panels" : []
     },
     "Custom_Menu" : {
         "background" : "sprites/UI backgrounds/Custom.png",
@@ -396,20 +401,12 @@
             "create" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 300 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 300 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 300 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 300 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 300 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 300 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 300 }},
+                    "locked" : { "position" : { "x" : 580, "y" : 300 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.35 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "CUSTOM_CREATE",
                 "isLocked" : false
@@ -417,20 +414,12 @@
             "browse" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 400 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 400 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 400 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 400 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 400 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 400 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 400 }},
+                    "locked" : { "position" : { "x" : 580, "y" : 400 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.5 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "CUSTOM_BROWSE",
                 "isLocked" : false
@@ -438,20 +427,12 @@
             "random" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 500 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 500 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 500 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 500 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 500 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 500 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 500 }},
+                    "locked" : { "position" : { "x" : 580, "y" : 500 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.65 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "CUSTOM_RANDOM",
                 "isLocked" : false
@@ -459,25 +440,25 @@
             "back" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 290, "y" : 1100 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 370, "y" : 1100 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 450, "y" : 1100 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 450, "y" : 1100 }
-                    }
+                    "normal" : { "position" : { "x" : 290, "y" : 1100 }},
+                    "hovered" : { "position" : { "x" : 370, "y" : 1100 }},
+                    "pressed" : { "position" : { "x" : 450, "y" : 1100 }},
+                    "locked" : { "position" : { "x" : 450, "y" : 1100 }}
                 },
                 "position" : { "x" : 0.12, "y" : 0.15 },
                 "dimension" : { "width" : 80, "height" : 80 },
                 "action" : "CUSTOM_BACK",
                 "isLocked" : false
             }
-        }
+        },
+        "panels" : [
+            {
+                "image" : "sprites/story mode panels/Chapter1.png",
+                "buttons" : {},
+                "position" : { "x" : 0.362, "y" : 0.58 },
+                "dimension" : { "width" : 525, "height" : 450 }
+            }
+        ]
     },
     "Story_Mode" : {
         "background" : "sprites/UI backgrounds/Story.png",
@@ -485,20 +466,12 @@
             "chapter1" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 600 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 600 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 600 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 600 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 600 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 600 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 600 }},
+                    "locked" : { "position" : { "x" : 0, "y" : 1100 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.2 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "STORY_CHAPTER1",
                 "isLocked" : false
@@ -506,108 +479,100 @@
             "chapter2" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 700 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 700 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 700 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 700 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 700 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 700 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 700 }},
+                    "locked" : { "position" : { "x" : 0, "y" : 1100 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.35 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "STORY_CHAPTER2",
-                "isLocked" : false
+                "isLocked" : true
             },
             "chapter3" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 800 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 800 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 800 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 800 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 800 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 800 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 800 }},
+                    "locked" : { "position" : { "x" : 0, "y" : 1100 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.5 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "STORY_CHAPTER3",
-                "isLocked" : false
+                "isLocked" : true
             },
             "chapter4" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 900 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 900 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 900 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 900 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 900 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 900 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 900 }},
+                    "locked" : { "position" : { "x" : 0, "y" : 1100 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.65 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "STORY_CHAPTER4",
-                "isLocked" : false
+                "isLocked" : true
             },
             "chapter5" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 0, "y" : 1000 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 290, "y" : 1000 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 580, "y" : 1000 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 580, "y" : 1000 }
-                    }
+                    "normal" : { "position" : { "x" : 0, "y" : 1000 }},
+                    "hovered" : { "position" : { "x" : 290, "y" : 1000 }},
+                    "pressed" : { "position" : { "x" : 580, "y" : 1000 }},
+                    "locked" : { "position" : { "x" : 0, "y" : 1100 }}
                 },
-                "position" : { "x" : 0, "y" : 0 },
+                "position" : { "x" : 0.7, "y" : 0.8 },
                 "dimension" : { "width" : 290, "height" : 100 },
                 "action" : "STORY_CHAPTER5",
-                "isLocked" : false
+                "isLocked" : true
             },
             "back" : {
                 "images" : {
                     "path" : "sprites/Buttons.png",
-                    "normal" : {
-                        "position" : { "x" : 290, "y" : 1100 }
-                    },
-                    "hovered" : {
-                        "position" : { "x" : 370, "y" : 1100 }
-                    },
-                    "pressed" : {
-                        "position" : { "x" : 450, "y" : 1100 }
-                    },
-                    "locked" : {
-                        "position" : { "x" : 450, "y" : 1100 }
-                    }
+                    "normal" : { "position" : { "x" : 290, "y" : 1100 }},
+                    "hovered" : { "position" : { "x" : 370, "y" : 1100 }},
+                    "pressed" : { "position" : { "x" : 450, "y" : 1100 }},
+                    "locked" : { "position" : { "x" : 450, "y" : 1100 }}
                 },
                 "position" : { "x" : 0.12, "y" : 0.15 },
                 "dimension" : { "width" : 80, "height" : 80 },
                 "action" : "STORY_BACK",
                 "isLocked" : false
             }
-        }
+        },
+        "panels" : [
+            {
+                "image" : "sprites/story mode panels/Chapter1.png",
+                "buttons" : {},
+                "position" : { "x" : 0.362, "y" : 0.58 },
+                "dimension" : {"width" : 525, "height" : 450 }
+            },
+            {
+                "image" : "sprites/story mode panels/Chapter2.png",
+                "buttons" : {},
+                "position" : { "x" : 0.362, "y" : 0.58 },
+                "dimension" : { "width" : 525, "height" : 450 }
+            },
+            {
+                "image" : "sprites/story mode panels/Chapter3.png",
+                "buttons" : {},
+                "position" : { "x" : 0.362, "y" : 0.58 },
+                "dimension" : { "width" : 525, "height" : 450 }
+            },
+            {
+                "image" : "sprites/story mode panels/Chapter4.png",
+                "buttons" : {},
+                "position" : { "x" : 0.362, "y" : 0.58 },
+                "dimension" : { "width" : 525, "height" : 450 }
+            },
+            {
+                "image" : "sprites/story mode panels/Chapter5.png",
+                "buttons" : {},
+                "position" : { "x" : 0.362, "y" : 0.58 },
+                "dimension" : { "width" : 525, "height" : 450 }
+            }
+        ]
     }
 }

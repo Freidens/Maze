@@ -56,7 +56,7 @@ public class Button {
         }
     }
 
-    public void update(MouseInput M) {
+    public void updateButton(MouseInput M) {
         boolean isHovered = new Rectangle(
                 (int) position.x(),
                 (int) position.y(),

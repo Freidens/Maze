@@ -1,6 +1,7 @@
 package UI.Components;
 
 import UI.Frame;
+import UI.panel.Panel;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -35,6 +36,12 @@ public class ActionManager implements ActionListener {
             case "CAMPAIGN_LEVEL8" -> {}
             case "CAMPAIGN_LEVEL9" -> {}
             case "CAMPAIGN_LEVEL10" -> {}
+
+            case "STORY_CHAPTER1" -> frame.getStoryMode().changePanel("1");
+            case "STORY_CHAPTER2" -> frame.getStoryMode().changePanel("2");
+            case "STORY_CHAPTER3" -> frame.getStoryMode().changePanel("3");
+            case "STORY_CHAPTER4" -> frame.getStoryMode().changePanel("4");
+            case "STORY_CHAPTER5" -> frame.getStoryMode().changePanel("5");
         }
     }
 }

@@ -66,9 +66,38 @@ public class Frame extends JFrame {
 
         container.add(mainMenu, "Main_Menu");
         container.add(modeSelection, "Mode_Selection");
-        container.add(campaignMap, "Campaign_Map");
+        container.add(initializeScrolling(campaignMap), "Campaign_Map");
         container.add(customMenu, "Custom_Menu");
         container.add(storyMode, "Story_Mode");
         changePanel("Main_Menu");
+    }
+
+    private JScrollPane initializeScrolling(Panel panel) {
+        JScrollPane scrollPane = new JScrollPane(
+                panel,
+                JScrollPane.VERTICAL_SCROLLBAR_NEVER,
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
+        );
+
+        scrollPane.setBorder(null);
+        scrollPane.setViewportBorder(null);
+
+        JScrollBar horizontalBar = scrollPane.getHorizontalScrollBar();
+        horizontalBar.setPreferredSize(new Dimension(0, 0));
+        horizontalBar.setUnitIncrement(20);
+
+        scrollPane.addMouseWheelListener(e -> horizontalBar.setValue(
+                horizontalBar.getValue() + e.getWheelRotation() * 100
+        ));
+
+        return scrollPane;
+    }
+
+    public Panel getCustomMenu() {
+        return customMenu;
+    }
+
+    public Panel getStoryMode() {
+        return storyMode;
     }
 }

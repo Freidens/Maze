@@ -4,6 +4,7 @@ import UI.Components.Background;
 import UI.Components.Button;
 import Utilities.Dimension;
 import Utilities.Position;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -21,6 +22,9 @@ import java.awt.event.ActionListener;
 public class PanelFactory {
 
     private final ActionListener actionListener;
+
+    private final int screenWidth = Toolkit.getDefaultToolkit().getScreenSize().width;
+    private final int screenHeight = Toolkit.getDefaultToolkit().getScreenSize().height;
 
     public PanelFactory(ActionListener actionListener) {
         this.actionListener = actionListener;
@@ -46,24 +50,79 @@ public class PanelFactory {
                     panelData.get("background").getAsString()
             );
 
-            JsonObject buttonsData = panelData.getAsJsonObject("buttons");
-            List<Button> buttons = new ArrayList<>();
+            Button[] buttons = createButtons(
+                    panelData.getAsJsonObject("buttons")
+            );
 
-            for (var entry : buttonsData.entrySet()) {
-                buttons.add(
-                        createButton(
-                                entry.getValue().getAsJsonObject()
-                        )
-                );
-            }
+            InnerPanel[] panels = createInnerPanels(
+                    panelData.getAsJsonArray("panels")
+            );
 
-            return new Panel(background, buttons.toArray(new Button[0]));
-
+            return new Panel(background, buttons, panels);
         } catch (IOException e) {
             throw new UncheckedIOException(
                     "Panel retrieval error: " + e.getMessage(), e
             );
         }
+    }
+
+    private Button[] createButtons(JsonObject buttonsData) throws IOException {
+        if (buttonsData == null || buttonsData.isEmpty()) {
+            return new Button[0];
+        }
+
+        List<Button> buttons = new ArrayList<>();
+        for (var entry : buttonsData.entrySet()) {
+            buttons.add(
+                    createButton(entry.getValue().getAsJsonObject())
+            );
+        }
+
+        return buttons.toArray(new Button[0]);
+    }
+
+    private InnerPanel[] createInnerPanels(JsonArray panelsData) throws IOException {
+        if (panelsData == null || panelsData.isEmpty()) {
+            return new InnerPanel[0];
+        }
+
+        List<InnerPanel> panels = new ArrayList<>();
+        for (var element : panelsData) {
+            panels.add(
+                    createInnerPanel(
+                            element.getAsJsonObject()
+                    )
+            );
+        }
+
+        return panels.toArray(new InnerPanel[0]);
+    }
+
+    private InnerPanel createInnerPanel(JsonObject data) throws IOException {
+        BufferedImage image = loadImage(
+                data.get("image").getAsString()
+        );
+
+        JsonObject positionData = data.getAsJsonObject("position");
+        JsonObject dimensionData = data.getAsJsonObject("dimension");
+
+        int width = dimensionData.get("width").getAsInt();
+        int height = dimensionData.get("height").getAsInt();
+
+        double relativeX = positionData.get("x").getAsDouble();
+        double relativeY = positionData.get("y").getAsDouble();
+
+        int x = (int) (screenWidth * relativeX) - width / 2;
+        int y = (int) (screenHeight * relativeY) - height / 2;
+
+        Position position = new Position(x, y);
+        Dimension dimension = new Dimension(width, height);
+
+        Button[] buttons = createButtons(
+                data.getAsJsonObject("buttons")
+        );
+
+        return new InnerPanel(image, position, dimension, buttons);
     }
 
     private Background createBackground(String path) throws IOException {
@@ -111,14 +170,7 @@ public class PanelFactory {
         String command = data.get("action").getAsString();
         boolean isLocked = data.get("isLocked").getAsBoolean();
 
-        return new Button(
-                images,
-                position,
-                dimension,
-                actionListener,
-                command,
-                isLocked
-        );
+        return new Button(images, position, dimension, actionListener, command, isLocked);
     }
 
     private BufferedImage extractSprite(
