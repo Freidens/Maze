@@ -1,0 +1,76 @@
+package Game.Entities;
+
+import Game.Engine.Inputs.KeyboardInput;
+import Utilities.*;
+import Utilities.Dimension;
+
+import java.awt.*;
+import java.awt.image.BufferedImage;
+
+public class Player extends Entity {
+
+    private Actions state;
+    private final Animation animation;
+
+    public Player(Position position, Dimension dimension, Hitbox hitbox, int speed) {
+        super(position, dimension, hitbox, speed);
+
+        EntityAction actions = new EntityAction("sprites/player/Player.png");
+        animation = new Animation(actions);
+        state = Actions.IDLE;
+    }
+
+    public void updatePlayer(KeyboardInput K) {
+        if (K.up && K.left) {
+            movement.upLeft();
+            state = Actions.MOVING_LEFT;
+        } else if (K.up && K.right) {
+            movement.upRight();
+            state = Actions.MOVING_RIGHT;
+        } else if (K.down && K.left) {
+            movement.downLeft();
+            state = Actions.MOVING_LEFT;
+        } else if (K.down && K.right) {
+            movement.downRight();
+            state = Actions.MOVING_RIGHT;
+        } else if (K.up) {
+            movement.up();
+            state = Actions.MOVING_UP;
+        } else if (K.down) {
+            movement.down();
+            state = Actions.MOVING_DOWN;
+        } else if (K.left) {
+            movement.left();
+            state = Actions.MOVING_LEFT;
+        } else if (K.right) {
+            movement.right();
+            state = Actions.MOVING_RIGHT;
+        } else {
+            state = Actions.IDLE;
+        }
+
+        animation.updateAnimation(state);
+    }
+
+    public void renderPlayer(Graphics g2) {
+        BufferedImage frame = animation.getCurrentFrame();
+
+        g2.drawImage(
+                frame,
+                (int) getX(),
+                (int) getY(),
+                dimension.width(),
+                dimension.height(),
+                null
+        );
+    }
+
+    public Rectangle getBounds() {
+        return new Rectangle(
+                (int) hitbox.getX(getX()),
+                (int) hitbox.getY(getY()),
+                hitbox.dimension().width(),
+                hitbox.dimension().height()
+        );
+    }
+}

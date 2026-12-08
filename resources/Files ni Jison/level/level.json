@@ -1,0 +1,32 @@
+{
+    "LevelID" : 1,
+
+    "size" : {
+        "width" : 32,
+        "height" : 32
+    },
+
+    "tiles" : [
+        [],
+        [],
+        []
+    ],
+
+    "player" : {
+        "position" : {
+            "x" : 0,
+            "y" : 0
+        },
+        "dimension" : {
+            "width" : 16,
+            "height" : 16
+        },
+        "hitbox" : {
+            "xOffset" : 0,
+            "yOffset" : 0,
+            "width" : 0,
+            "height" : 0
+        },
+        "speed" : 10
+    }
+}

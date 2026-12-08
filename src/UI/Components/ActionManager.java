@@ -1,0 +1,40 @@
+package UI.Components;
+
+import UI.Frame;
+
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+
+public class ActionManager implements ActionListener {
+
+    private final Frame frame;
+
+    public ActionManager(Frame frame) {
+        this.frame = frame;
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        switch (e.getActionCommand()) {
+            case "MENU_PLAY", "CAMPAIGN_BACK", "CUSTOM_BACK", "STORY_BACK" -> frame.changePanel("Mode_Selection");
+            case "MENU_OPTIONS" -> {}
+            case "MENU_EXIT" -> {}
+
+            case "SELECTION_CAMPAIGN" -> frame.changePanel("Campaign_Map");
+            case "SELECTION_CUSTOM" -> frame.changePanel("Custom_Menu");
+            case "SELECTION_STORY" -> frame.changePanel("Story_Mode");
+            case "SELECTION_BACK" -> frame.changePanel("Main_Menu");
+
+            case "CAMPAIGN_LEVEL1" -> {}
+            case "CAMPAIGN_LEVEL2" -> {}
+            case "CAMPAIGN_LEVEL3" -> {}
+            case "CAMPAIGN_LEVEL4" -> {}
+            case "CAMPAIGN_LEVEL5" -> {}
+            case "CAMPAIGN_LEVEL6" -> {}
+            case "CAMPAIGN_LEVEL7" -> {}
+            case "CAMPAIGN_LEVEL8" -> {}
+            case "CAMPAIGN_LEVEL9" -> {}
+            case "CAMPAIGN_LEVEL10" -> {}
+        }
+    }
+}

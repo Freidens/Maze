@@ -1,0 +1,613 @@
+{
+    "Main_Menu" : {
+        "background" : "sprites/UI backgrounds/Menu.png",
+        "buttons" : {
+            "play" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 0 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 0 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 0 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 0 }
+                    }
+                },
+                "position" : { "x" : 0.5, "y" : 0.5 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "MENU_PLAY",
+                "isLocked" : false
+            },
+            "options" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 100 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 100 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 100 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 100 }
+                    }
+                },
+                "position" : { "x" : 0.5, "y" : 0.65 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "MENU_OPTIONS",
+                "isLocked" : false
+            },
+            "exit" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 200 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 200 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 200 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 200 }
+                    }
+                },
+                "position" : { "x" : 0.5, "y" : 0.8 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "MENU_EXIT",
+                "isLocked" : false
+            }
+        }
+    },
+    "Mode_Selection" : {
+        "background" : "sprites/UI backgrounds/Selection.png",
+        "buttons" : {
+            "campaign" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 870, "y" : 0 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1065, "y" : 0 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1260, "y" : 0 }
+                    },
+                    "locked" : null
+                },
+                "position" : { "x" : 0.3, "y" : 0.57 },
+                "dimension" : { "width" : 195, "height" : 420 },
+                "action" : "SELECTION_CAMPAIGN",
+                "isLocked" : false
+            },
+            "custom" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 870, "y" : 420 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1065, "y" : 420 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1260, "y" : 420 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1260, "y" : 420 }
+                    }
+                },
+                "position" : { "x" : 0.5, "y" : 0.57 },
+                "dimension" : { "width" : 195, "height" : 420 },
+                "action" : "SELECTION_CUSTOM",
+                "isLocked" : false
+            },
+            "story" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 870, "y" : 840 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1065, "y" : 840 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1260, "y" : 840 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1260, "y" : 840 }
+                    }
+                },
+                "position" : { "x" : 0.7, "y" : 0.57 },
+                "dimension" : { "width" : 195, "height" : 420 },
+                "action" : "SELECTION_STORY",
+                "isLocked" : false
+            },
+            "back" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 290, "y" : 1100 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 370, "y" : 1100 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    }
+                },
+                "position" : { "x" : 0.12, "y" : 0.15 },
+                "dimension" : { "width" : 80, "height" : 80 },
+                "action" : "SELECTION_BACK",
+                "isLocked" : false
+            }
+        }
+    },
+    "Campaign_Map" : {
+        "background" : "sprites/UI backgrounds/CampaignMap.png",
+        "buttons" : {
+            "level1" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 0 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 0 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 0 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL1",
+                "isLocked" : false
+            },
+            "level2" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 100 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 100 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 100 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL2",
+                "isLocked" : false
+            },
+            "level3" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 200 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 200 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 200 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL3",
+                "isLocked" : false
+            },
+            "level4" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 300 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 300 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 300 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL4",
+                "isLocked" : false
+            },
+            "level5" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 400 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 400 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 400 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL5",
+                "isLocked" : false
+            },
+            "level6" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 500 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 500 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 500 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL6",
+                "isLocked" : false
+            },
+            "level7" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 600 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 600 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 600 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL7",
+                "isLocked" : false
+            },
+            "level8" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 700 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 700 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 700 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL8",
+                "isLocked" : false
+            },
+            "level9" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 800 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 800 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 800 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL9",
+                "isLocked" : false
+            },
+            "level10" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 1455, "y" : 900 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 1555, "y" : 900 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 1655, "y" : 900 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 1655, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 100, "height" : 100 },
+                "action" : "CAMPAIGN_LEVEL10",
+                "isLocked" : false
+            },
+            "back" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 290, "y" : 1100 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 370, "y" : 1100 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    }
+                },
+                "position" : { "x" : 0.07, "y" : 0.15 },
+                "dimension" : { "width" : 80, "height" : 80 },
+                "action" : "CAMPAIGN_BACK",
+                "isLocked" : false
+            }
+        }
+    },
+    "Custom_Menu" : {
+        "background" : "sprites/UI backgrounds/Custom.png",
+        "buttons" : {
+            "create" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 300 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 300 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 300 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 300 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "CUSTOM_CREATE",
+                "isLocked" : false
+            },
+            "browse" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 400 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 400 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 400 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 400 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "CUSTOM_BROWSE",
+                "isLocked" : false
+            },
+            "random" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 500 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 500 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 500 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 500 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "CUSTOM_RANDOM",
+                "isLocked" : false
+            },
+            "back" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 290, "y" : 1100 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 370, "y" : 1100 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    }
+                },
+                "position" : { "x" : 0.12, "y" : 0.15 },
+                "dimension" : { "width" : 80, "height" : 80 },
+                "action" : "CUSTOM_BACK",
+                "isLocked" : false
+            }
+        }
+    },
+    "Story_Mode" : {
+        "background" : "sprites/UI backgrounds/Story.png",
+        "buttons" : {
+            "chapter1" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 600 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 600 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 600 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 600 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "STORY_CHAPTER1",
+                "isLocked" : false
+            },
+            "chapter2" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 700 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 700 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 700 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 700 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "STORY_CHAPTER2",
+                "isLocked" : false
+            },
+            "chapter3" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 800 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 800 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 800 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 800 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "STORY_CHAPTER3",
+                "isLocked" : false
+            },
+            "chapter4" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 900 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 900 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 900 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 900 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "STORY_CHAPTER4",
+                "isLocked" : false
+            },
+            "chapter5" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 0, "y" : 1000 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 290, "y" : 1000 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 580, "y" : 1000 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 580, "y" : 1000 }
+                    }
+                },
+                "position" : { "x" : 0, "y" : 0 },
+                "dimension" : { "width" : 290, "height" : 100 },
+                "action" : "STORY_CHAPTER5",
+                "isLocked" : false
+            },
+            "back" : {
+                "images" : {
+                    "path" : "sprites/Buttons.png",
+                    "normal" : {
+                        "position" : { "x" : 290, "y" : 1100 }
+                    },
+                    "hovered" : {
+                        "position" : { "x" : 370, "y" : 1100 }
+                    },
+                    "pressed" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    },
+                    "locked" : {
+                        "position" : { "x" : 450, "y" : 1100 }
+                    }
+                },
+                "position" : { "x" : 0.12, "y" : 0.15 },
+                "dimension" : { "width" : 80, "height" : 80 },
+                "action" : "STORY_BACK",
+                "isLocked" : false
+            }
+        }
+    }
+}
