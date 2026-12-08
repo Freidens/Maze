@@ -1,6 +1,7 @@
 package UI;
 
 import UI.Components.ActionManager;
+import UI.Components.SmoothScroller;
 import UI.panel.Panel;
 import UI.panel.PanelFactory;
 
@@ -11,6 +12,7 @@ import java.awt.event.ActionListener;
 public class Frame extends JFrame {
 
     private final ActionListener actionListener = new ActionManager(this);
+    private SmoothScroller smoothScroller;
 
     private Panel mainMenu;
     private Panel modeSelection;
@@ -84,11 +86,12 @@ public class Frame extends JFrame {
 
         JScrollBar horizontalBar = scrollPane.getHorizontalScrollBar();
         horizontalBar.setPreferredSize(new Dimension(0, 0));
-        horizontalBar.setUnitIncrement(20);
 
-        scrollPane.addMouseWheelListener(e -> horizontalBar.setValue(
-                horizontalBar.getValue() + e.getWheelRotation() * 100
-        ));
+        this.smoothScroller = new SmoothScroller(horizontalBar);
+
+        scrollPane.addMouseWheelListener(smoothScroller::handleWheel);
+        scrollPane.getViewport().addMouseWheelListener(smoothScroller::handleWheel);
+        panel.addMouseWheelListener(smoothScroller::handleWheel);
 
         return scrollPane;
     }
