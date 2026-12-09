@@ -1,5 +1,6 @@
 package UI;
 
+import Game.Screen.GamePanel;
 import UI.Components.ActionManager;
 import UI.Components.SmoothScroller;
 import UI.panel.Panel;
@@ -19,14 +20,18 @@ public class Frame extends JFrame {
     private Panel customMenu;
     private Panel storyMode;
 
+    private final GamePanel gamePanel;
+
     private final CardLayout layout;
     private final JPanel container;
 
-    private Panel currentPanel;
+    private volatile Panel currentPanel;
+    private volatile boolean gameActive = false;
 
     public Frame() {
         this.layout = new CardLayout();
         this.container = new JPanel(layout);
+        this.gamePanel = new GamePanel();
         initializePanels();
 
         setContentPane(container);
@@ -42,16 +47,35 @@ public class Frame extends JFrame {
     public void changePanel(String panel) {
         layout.show(container, panel);
 
+        gameActive = false;
+
         switch (panel) {
             case "Main_Menu" -> currentPanel = mainMenu;
             case "Mode_Selection" -> currentPanel = modeSelection;
             case "Campaign_Map" -> currentPanel = campaignMap;
             case "Custom_Menu" -> currentPanel = customMenu;
             case "Story_Mode" -> currentPanel = storyMode;
+            case "Gameplay" -> {
+                currentPanel = null;
+                gameActive = true;
+                SwingUtilities.invokeLater(
+                        gamePanel::requestFocusInWindow
+                );
+            }
         }
     }
 
+    public void startGame(int levelID) {
+        gamePanel.startLevel(levelID);
+        changePanel("Gameplay");
+    }
+
     public void updateCurrentPanel() {
+        if (gameActive) {
+            gamePanel.updateGame();
+            return;
+        }
+
         if (currentPanel != null) {
             currentPanel.updatePanel();
         }
@@ -70,6 +94,7 @@ public class Frame extends JFrame {
         container.add(initializeScrolling(campaignMap), "Campaign_Map");
         container.add(customMenu, "Custom_Menu");
         container.add(storyMode, "Story_Mode");
+        container.add(gamePanel, "Gameplay");
         changePanel("Main_Menu");
     }
 
@@ -97,5 +122,9 @@ public class Frame extends JFrame {
 
     public Panel getStoryMode() {
         return storyMode;
+    }
+
+    public GamePanel getGamePanel() {
+        return gamePanel;
     }
 }

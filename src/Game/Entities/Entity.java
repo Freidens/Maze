@@ -43,4 +43,8 @@ public abstract class Entity {
     public void setY(float y) {
         this.y = y;
     }
+
+    public Dimension getDimension() {
+        return dimension;
+    }
 }

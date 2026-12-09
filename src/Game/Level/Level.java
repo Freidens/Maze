@@ -1,6 +1,7 @@
 package Game.Level;
 
 import Game.Engine.Inputs.KeyboardInput;
+import Game.Engine.Rendering.Camera;
 import Game.Entities.Player;
 import Game.Tiles.Tile;
 import Game.Tiles.TileType;
@@ -29,32 +30,53 @@ public class Level {
     private final Tile[][] tiles;
 
     private final KeyboardInput input;
+    private final Camera camera;
+
+    private static final int TILE_SIZE = 16;
 
     public Level(int LevelID) {
         this.input = new KeyboardInput();
+        this.camera = new Camera();
         initializeTileImages();
         initialize(LevelID);
         tiles = initializeTiles();
     }
 
-    public void renderLevel(Graphics2D g2) {
-        for (Tile[] tile : tiles) {
-            for (Tile value : tile) {
-                value.renderBase(g2);
-            }
-        }
+    public synchronized void setViewportSize(int width, int height) {
+        camera.setViewportSize(width, height);
+    }
 
-        player.renderPlayer(g2);
+    public synchronized void renderLevel(Graphics2D g2) {
+        Graphics2D worldGraphics = (Graphics2D) g2.create();
 
-        for (Tile[] tile : tiles) {
-            for (Tile value : tile) {
-                value.renderTop(g2);
+        try {
+            worldGraphics.translate(-camera.getX(), -camera.getY());
+
+            for (Tile[] tile : tiles) {
+                for (Tile value : tile) {
+                    value.renderBase(worldGraphics);
+                }
             }
+
+            player.renderPlayer(worldGraphics);
+
+            for (Tile[] tile : tiles) {
+                for (Tile value : tile) {
+                    value.renderTop(worldGraphics);
+                }
+            }
+        } finally {
+            worldGraphics.dispose();
         }
     }
 
-    public void updateLevel() {
+    public synchronized void updateLevel() {
         player.updatePlayer(input);
+
+        int worldWidth = size.width() * TILE_SIZE;
+        int worldHeight = size.height() * TILE_SIZE;
+
+        camera.update(player, worldWidth, worldHeight);
     }
 
     private Tile[][] initializeTiles() {
@@ -170,5 +192,9 @@ public class Level {
             System.out.println(">> 'Level.java' cannot find the file: " + e.getMessage());
             System.exit(0);
         }
+    }
+
+    public KeyboardInput getInput() {
+        return input;
     }
 }

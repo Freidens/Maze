@@ -29,4 +29,11 @@ public class KeyboardInput implements KeyListener {
 
     @Override
     public void keyTyped(KeyEvent e) {}
+
+    public void clear() {
+        up = false;
+        down = false;
+        left = false;
+        right = false;
+    }
 }
