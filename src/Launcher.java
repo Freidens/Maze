@@ -1,5 +1,4 @@
 import UI.Frame;
-import UI.panel.Panel;
 
 import javax.swing.*;
 import java.util.concurrent.locks.LockSupport;

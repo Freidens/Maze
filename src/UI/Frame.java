@@ -12,7 +12,6 @@ import java.awt.event.ActionListener;
 public class Frame extends JFrame {
 
     private final ActionListener actionListener = new ActionManager(this);
-    private SmoothScroller smoothScroller;
 
     private Panel mainMenu;
     private Panel modeSelection;
@@ -87,17 +86,13 @@ public class Frame extends JFrame {
         JScrollBar horizontalBar = scrollPane.getHorizontalScrollBar();
         horizontalBar.setPreferredSize(new Dimension(0, 0));
 
-        this.smoothScroller = new SmoothScroller(horizontalBar);
+        SmoothScroller smoothScroller = new SmoothScroller(horizontalBar);
 
         scrollPane.addMouseWheelListener(smoothScroller::handleWheel);
         scrollPane.getViewport().addMouseWheelListener(smoothScroller::handleWheel);
         panel.addMouseWheelListener(smoothScroller::handleWheel);
 
         return scrollPane;
-    }
-
-    public Panel getCustomMenu() {
-        return customMenu;
     }
 
     public Panel getStoryMode() {
