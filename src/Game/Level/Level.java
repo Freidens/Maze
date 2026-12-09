@@ -38,12 +38,14 @@ public class Level {
         this.camera = new Camera();
         initializeTileImages();
         initialize(LevelID);
-        tiles = initializeTiles();
+        AutoTiler.Result autoTilerResult = AutoTiler.generate(tileMap);
+        tiles = initializeTiles(autoTilerResult.spriteMap(), autoTilerResult.invalid());
     }
 
     public synchronized void setViewportSize(int width, int height) {
         camera.setViewportSize(width, height);
     }
+
 
     public synchronized void renderLevel(Graphics2D g2) {
         Graphics2D worldGraphics = (Graphics2D) g2.create();
@@ -51,24 +53,29 @@ public class Level {
         try {
             worldGraphics.translate(-camera.getRenderX(), -camera.getRenderY());
 
-            for (Tile[] tile : tiles) {
-                for (Tile value : tile) {
-                    value.renderBase(worldGraphics);
+            int[] bounds = getVisibleTileBounds();
+            int startX = bounds[0];
+            int startY = bounds[1];
+            int endX = bounds[2];
+            int endY = bounds[3];
+
+            for (int y = startY; y < endY; y++) {
+                for (int x = startX; x < endX; x++) {
+                    tiles[y][x].renderLowerLayer(worldGraphics);
                 }
             }
 
             player.renderPlayer(worldGraphics);
 
-            for (Tile[] tile : tiles) {
-                for (Tile value : tile) {
-                    value.renderTop(worldGraphics);
+            for (int y = startY; y < endY; y++) {
+                for (int x = startX; x < endX; x++) {
+                    tiles[y][x].renderUpperLayer(worldGraphics);
                 }
             }
         } finally {
             worldGraphics.dispose();
         }
     }
-
 
     public synchronized void updateLevel(double deltaTime) {
         player.updatePlayer(input);
@@ -78,45 +85,47 @@ public class Level {
         camera.update(player, worldWidth, worldHeight, deltaTime);
     }
 
-    private Tile[][] initializeTiles() {
+
+    private Tile[][] initializeTiles(double[][] renderMap, boolean[][] invalid) {
         int tileSize = GameConfig.get().tileSize();
         Tile[][] result = new Tile[size.height()][size.width()];
 
         for (int y = 0; y < result.length; y++) {
             for (int x = 0; x < result[y].length; x++) {
-                double current = tileMap[y][x];
+                double terrain = tileMap[y][x];
+                double spriteID = renderMap[y][x];
 
-                TileType type = (current <= 1) ? TileType.FLOOR : TileType.WALL;
-
-                BufferedImage image = getTileImage(current);
-                Dimension dimension = new Dimension(
-                        image.getWidth(),
-                        image.getHeight()
-                );
+                // Gameplay type comes only from the original terrain map.
+                TileType type = (terrain <= 1) ? TileType.FLOOR : TileType.WALL;
+                BufferedImage image = invalid[y][x]
+                        ? getTileImage(2.0)
+                        : getTileImage(spriteID);
 
                 Position position = new Position(
                         x * tileSize,
                         y * tileSize
                 );
 
-                Hitbox[] hitbox = null;
+                Hitbox[] hitboxes = null;
 
                 if (type == TileType.WALL) {
-                    hitbox = new Hitbox[] {
-                        // Upper wall section.
-                        new Hitbox(
-                                position,
-                                new Dimension(tileSize, tileSize)
-                        ),
+                    int lowerHeight = tileSize * 12 / 16;
+                    hitboxes = new Hitbox[] {
+                            new Hitbox(
+                                    position,
+                                    new Dimension(tileSize, tileSize)
+                            ),
 
-                        // Lower wall section.
-                        new Hitbox(
-                                new Position(
-                                        position.x(),
-                                        position.y() + tileSize
-                                ),
-                                new Dimension(tileSize, image.getHeight() - tileSize)
-                        )
+                            new Hitbox(
+                                    new Position(
+                                            position.x(),
+                                            position.y() + tileSize
+                                    ),
+                                    new Dimension(
+                                            tileSize,
+                                            lowerHeight
+                                    )
+                            )
                     };
                 }
 
@@ -124,13 +133,16 @@ public class Level {
                         type,
                         image,
                         position,
-                        dimension,
-                        hitbox
+                        tileSize,
+                        hitboxes,
+                        invalid[y][x]
                 );
             }
         }
+
         return result;
     }
+
 
     private BufferedImage getTileImage(double ID) {
         int key = (int) Math.round(ID * 10);
@@ -276,6 +288,30 @@ public class Level {
             throw new RuntimeException("Failed to load level: " + LevelID, e);
         }
     }
+
+
+    private int[] getVisibleTileBounds() {
+        int tileSize = GameConfig.get().tileSize();
+        int startX = (int) Math.floor(camera.getX() / tileSize);
+        int startY = (int) Math.floor(camera.getY() / tileSize) - 1;
+        int endX = (int) Math.ceil(
+                (camera.getX() + camera.getViewportWidth()) / tileSize
+        );
+        int endY = (int) Math.ceil(
+                (camera.getY() + camera.getViewportHeight()
+                        + (double) (tileSize * 12) / 16)
+                        / tileSize
+        );
+
+        startX = Math.max(0, startX);
+        startY = Math.max(0, startY);
+
+        endX = Math.min(size.width(), endX);
+        endY = Math.min(size.height(), endY);
+
+        return new int[] {startX, startY, endX, endY};
+    }
+
 
     public KeyboardInput getInput() {
         return input;

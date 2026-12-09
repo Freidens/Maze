@@ -1,6 +1,6 @@
 {
     "world": {
-        "tileSize": 16
+        "tileSize": 128
     },
     "display": {
         "virtualWidth": 640,

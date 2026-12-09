@@ -97,4 +97,12 @@ public class Camera {
         x = 0;
         y = 0;
     }
+
+    public int getViewportWidth() {
+        return viewportWidth;
+    }
+
+    public int getViewportHeight() {
+        return viewportHeight;
+    }
 }
