@@ -1,5 +1,9 @@
 {
-    "path" : "",
+    "path" : "sprites/tiles/BlockSpriteSheet.png",
+    "cell": {
+        "width": 16,
+        "height": 28
+    },
     "floor" : {
         "dimension" : { "width": 16, "height" : 16 },
         "row" : [0, 1]

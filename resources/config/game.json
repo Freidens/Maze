@@ -1,0 +1,19 @@
+{
+    "world": {
+        "tileSize": 16
+    },
+    "display": {
+        "virtualWidth": 640,
+        "virtualHeight": 360,
+        "integerScaling": true
+    },
+    "camera": {
+        "smoothing": true,
+        "followSpeed": 8.0,
+        "clampToWorld": true
+    },
+    "game": {
+        "updatesPerSecond": 120,
+        "framesPerSecond": 120
+    }
+}

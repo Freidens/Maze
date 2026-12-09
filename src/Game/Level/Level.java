@@ -6,9 +6,11 @@ import Game.Entities.Player;
 import Game.Tiles.Tile;
 import Game.Tiles.TileType;
 import Utilities.Dimension;
+import Utilities.GameConfig;
 import Utilities.Hitbox;
 import Utilities.Position;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -16,7 +18,6 @@ import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,14 +26,12 @@ public class Level {
     private Dimension size;
     private Player player;
 
-    private final Map<Double, BufferedImage> tileImages = new HashMap<>();
+    private final Map<Integer, BufferedImage> tileImages = new HashMap<>();
     private double[][] tileMap;
     private final Tile[][] tiles;
 
     private final KeyboardInput input;
     private final Camera camera;
-
-    private static final int TILE_SIZE = 16;
 
     public Level(int LevelID) {
         this.input = new KeyboardInput();
@@ -50,7 +49,7 @@ public class Level {
         Graphics2D worldGraphics = (Graphics2D) g2.create();
 
         try {
-            worldGraphics.translate(-camera.getX(), -camera.getY());
+            worldGraphics.translate(-camera.getRenderX(), -camera.getRenderY());
 
             for (Tile[] tile : tiles) {
                 for (Tile value : tile) {
@@ -70,38 +69,58 @@ public class Level {
         }
     }
 
-    public synchronized void updateLevel() {
+
+    public synchronized void updateLevel(double deltaTime) {
         player.updatePlayer(input);
-
-        int worldWidth = size.width() * TILE_SIZE;
-        int worldHeight = size.height() * TILE_SIZE;
-
-        camera.update(player, worldWidth, worldHeight);
+        int tileSize = GameConfig.get().tileSize();
+        int worldWidth = size.width() * tileSize;
+        int worldHeight = size.height() * tileSize;
+        camera.update(player, worldWidth, worldHeight, deltaTime);
     }
 
     private Tile[][] initializeTiles() {
-        Tile[][] tile = new Tile[size.height()][size.width()];
+        int tileSize = GameConfig.get().tileSize();
+        Tile[][] result = new Tile[size.height()][size.width()];
 
-        for (int y = 0; y < tile.length; y++) {
-            for (int x = 0; x < tile[y].length; x++) {
+        for (int y = 0; y < result.length; y++) {
+            for (int x = 0; x < result[y].length; x++) {
                 double current = tileMap[y][x];
 
                 TileType type = (current <= 1) ? TileType.FLOOR : TileType.WALL;
-                BufferedImage image = getTileImage(current);
-                Dimension dimension = new Dimension(image.getWidth(), image.getHeight());
-                Position position = (type == TileType.WALL)
-                        ? new Position((x * 16), (y * 16))
-                        : new Position((x * 16), ((y * 16) + 12));
-                Hitbox[] hitbox = (type == TileType.WALL)
-                        ? new Hitbox[]{
-                        new Hitbox(position, new Dimension(16, 16)),
-                        new Hitbox(
-                                new Position(position.x(), position.y() + 16),
-                                new Dimension(16, 12)
-                            )
-                        } : null;
 
-                tile[y][x] = new Tile(
+                BufferedImage image = getTileImage(current);
+                Dimension dimension = new Dimension(
+                        image.getWidth(),
+                        image.getHeight()
+                );
+
+                Position position = new Position(
+                        x * tileSize,
+                        y * tileSize
+                );
+
+                Hitbox[] hitbox = null;
+
+                if (type == TileType.WALL) {
+                    hitbox = new Hitbox[] {
+                        // Upper wall section.
+                        new Hitbox(
+                                position,
+                                new Dimension(tileSize, tileSize)
+                        ),
+
+                        // Lower wall section.
+                        new Hitbox(
+                                new Position(
+                                        position.x(),
+                                        position.y() + tileSize
+                                ),
+                                new Dimension(tileSize, image.getHeight() - tileSize)
+                        )
+                    };
+                }
+
+                result[y][x] = new Tile(
                         type,
                         image,
                         position,
@@ -110,48 +129,113 @@ public class Level {
                 );
             }
         }
-
-        return tile;
+        return result;
     }
 
     private BufferedImage getTileImage(double ID) {
-        BufferedImage image = tileImages.get(ID);
-        if (image == null) throw new IllegalArgumentException("Unknown tile ID: " + ID);
+        int key = (int) Math.round(ID * 10);
+        BufferedImage image = tileImages.get(key);
+
+        if (image == null) {
+            throw new IllegalArgumentException("Unknown tile ID: " + ID);
+        }
+
         return image;
     }
 
     private void initializeTileImages() {
         String path = "sprites/tiles/tiles.json";
 
-        try (Reader reader = new FileReader(path)) {
-            JsonObject loader = JsonParser.parseReader(reader).getAsJsonObject();
+        try (InputStream stream = getClass().getClassLoader()
+                .getResourceAsStream(path)) {
+            if (stream == null) throw new FileNotFoundException("tiles.json not found in resources");
 
-            loadTileCategory(loader.getAsJsonObject("floor"));
-            loadTileCategory(loader.getAsJsonObject("wall"));
+            JsonObject loader = JsonParser.parseReader(
+                    new InputStreamReader(stream)
+            ).getAsJsonObject();
+
+            String spritePath = loader.get("path").getAsString();
+
+            JsonObject cell = loader.getAsJsonObject("cell");
+
+            int cellWidth = cell.get("width").getAsInt();
+            int cellHeight = cell.get("height").getAsInt();
+
+            BufferedImage spriteSheet;
+
+            try (InputStream imageStream = getClass().getClassLoader().getResourceAsStream(spritePath)) {
+                if (imageStream == null) {
+                    throw new FileNotFoundException(
+                            "Spritesheet not found: " + spritePath
+                    );
+                }
+                spriteSheet = ImageIO.read(imageStream);
+            }
+
+            loadTileCategory(
+                    loader.getAsJsonObject("floor"),
+                    spriteSheet,
+                    cellWidth,
+                    cellHeight
+            );
+
+            loadTileCategory(
+                    loader.getAsJsonObject("wall"),
+                    spriteSheet,
+                    cellWidth,
+                    cellHeight
+            );
 
         } catch (IOException e) {
             throw new RuntimeException("Failed to load tile images", e);
         }
     }
 
-    private void loadTileCategory(JsonObject category) throws IOException {
-        for (var entry : category.entrySet()) {
-            String base64 = entry.getValue().getAsString();
-            byte[] bytes = Base64.getDecoder().decode(base64);
+    private void loadTileCategory(JsonObject category, BufferedImage spriteSheet, int cellWidth, int cellHeight) {
+        JsonObject dimension = category.getAsJsonObject("dimension");
 
-            try (ByteArrayInputStream input = new ByteArrayInputStream(bytes)) {
-                BufferedImage image = ImageIO.read(input);
-                if (image == null) throw new IOException("Invalid tile image: " + entry.getKey());
-                tileImages.put(Double.parseDouble(entry.getKey()), image);
+        int width = dimension.get("width").getAsInt();
+        int height = dimension.get("height").getAsInt();
+
+        JsonArray rows = category.getAsJsonArray("row");
+
+        for (JsonElement element : rows) {
+            int row = element.getAsInt();
+
+            for (int column = 0; column < 10; column++) {
+                int x = column * cellWidth;
+                int y = row * cellHeight;
+
+                if (x + width > spriteSheet.getWidth() || y + height > spriteSheet.getHeight()) {
+                    throw new IllegalArgumentException(
+                            "Sprite outside spritesheet: row=" + row +
+                                    ", column=" + column
+                    );
+                }
+
+                BufferedImage image = spriteSheet.getSubimage(
+                        x,
+                        y,
+                        width,
+                        height
+                );
+
+                int ID = (row * 10) + column;
+                tileImages.put(ID, image);
             }
         }
     }
 
     private void initialize(int LevelID) {
-        String path = "Files ni Jison/level_" + LevelID + ".json";
+        String path = "Files ni Jison/level/level_" + LevelID + ".json";
 
-        try (Reader reader = new FileReader(path)){
-            JsonObject loader = JsonParser.parseReader(reader).getAsJsonObject();
+        try (InputStream stream = getClass().getClassLoader()
+                .getResourceAsStream(path)) {
+            if (stream == null) throw new FileNotFoundException(path + " not found");
+
+            JsonObject loader = JsonParser.parseReader(
+                    new InputStreamReader(stream)
+            ).getAsJsonObject();
             JsonObject size = loader.getAsJsonObject("size");
             JsonArray rows = loader.getAsJsonArray("tiles");
             JsonObject player = loader.getAsJsonObject("player");
@@ -189,8 +273,7 @@ public class Level {
                     player.get("speed").getAsInt()
             );
         } catch (IOException e) {
-            System.out.println(">> 'Level.java' cannot find the file: " + e.getMessage());
-            System.exit(0);
+            throw new RuntimeException("Failed to load level: " + LevelID, e);
         }
     }
 

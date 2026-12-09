@@ -1,4 +1,5 @@
 import UI.Frame;
+import Utilities.GameConfig;
 
 import javax.swing.*;
 import java.util.concurrent.locks.LockSupport;
@@ -21,14 +22,17 @@ public class Launcher implements Runnable {
         gameThread.start();
     }
 
-    private void update() {
-        frame.updateCurrentPanel();
+    private void update(double deltaTime) {
+        frame.updateCurrentPanel(deltaTime);
     }
+
 
     @Override
     public void run() {
-        int FPS_SET = 120;
-        int UPS_SET = 120;
+        GameConfig config = GameConfig.get();
+
+        int FPS_SET = config.framesPerSecond();
+        int UPS_SET = config.updatesPerSecond();
 
         double timePerFrame = 1_000_000_000.0 / FPS_SET;
         double timePerUpdate = 1_000_000_000.0 / UPS_SET;
@@ -48,7 +52,7 @@ public class Launcher implements Runnable {
             previousTime = currentTime;
 
             while (deltaU >= 1 && running) {
-                update();
+                update(1.0 / UPS_SET);
                 deltaU--;
             }
 
@@ -57,7 +61,7 @@ public class Launcher implements Runnable {
                 deltaF--;
             }
 
-            LockSupport.parkNanos(500_000); // Helps prevent unnecessary CPU usage, it basically pauses the game thread for 0.5ms.
+            LockSupport.parkNanos(500_000);
         }
     }
 

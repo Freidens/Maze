@@ -5,6 +5,7 @@ import Game.Entities.Actions;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -19,20 +20,31 @@ public class EntityAction {
     }
 
     private void loadAnimations(String filePath) {
-        try {
-            BufferedImage image = ImageIO.read(Path.of(filePath).toFile());
+        try (InputStream stream = getClass().getClassLoader()
+                .getResourceAsStream(filePath)) {
+            if (stream == null) throw new IOException("Resource not found: " + filePath);
 
-            int spriteSize = 32;
+            BufferedImage image = ImageIO.read(stream);
+
+            if (image == null) {
+                throw new IOException("Invalid image file: " + filePath);
+            }
+
+            int spriteSize = 64;
             int animationCount = image.getWidth() / spriteSize;
             int actionCount = Actions.values().length;
+
+            if (image.getHeight() < actionCount * spriteSize) {
+                throw new IOException("Spritesheet does not contain enough animation rows.");
+            }
 
             for (int i = 0; i < actionCount; i++) {
                 BufferedImage[] images = new BufferedImage[animationCount];
 
                 for (int j = 0; j < animationCount; j++) {
                     images[j] = image.getSubimage(
-                            (j * spriteSize),
-                            (i * spriteSize),
+                            j * spriteSize,
+                            i * spriteSize,
                             spriteSize,
                             spriteSize
                     );
@@ -41,8 +53,9 @@ public class EntityAction {
                 action.put(Actions.values()[i], images);
             }
         } catch (IOException e) {
-            System.out.println(">> 'ActionFactory.java' loadAnimations() error: " + e.getMessage());
-            System.exit(0);
+            throw new RuntimeException(
+                    "EntityAction.java loadAnimations() error", e
+            );
         }
     }
 

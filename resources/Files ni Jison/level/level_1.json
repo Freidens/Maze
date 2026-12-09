@@ -2,8 +2,8 @@
     "LevelID" : 1,
 
     "size" : {
-        "width" : 32,
-        "height" : 32
+        "width" : 64,
+        "height" : 64
     },
 
     "tiles" : [
@@ -18,8 +18,8 @@
             "y" : 0
         },
         "dimension" : {
-            "width" : 16,
-            "height" : 16
+            "width" : 64,
+            "height" : 64
         },
         "hitbox" : {
             "xOffset" : 0,
@@ -27,6 +27,6 @@
             "width" : 0,
             "height" : 0
         },
-        "speed" : 10
+        "speed" : 1
     }
 }

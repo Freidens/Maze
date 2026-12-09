@@ -70,9 +70,9 @@ public class Frame extends JFrame {
         changePanel("Gameplay");
     }
 
-    public void updateCurrentPanel() {
+    public void updateCurrentPanel(double deltaTime) {
         if (gameActive) {
-            gamePanel.updateGame();
+            gamePanel.updateGame(deltaTime);
             return;
         }
 
