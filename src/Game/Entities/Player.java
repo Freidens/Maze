@@ -1,6 +1,7 @@
 package Game.Entities;
 
 import Game.Engine.Inputs.KeyboardInput;
+import Game.Engine.Collision.CollisionManager;
 import Utilities.*;
 import Utilities.Dimension;
 
@@ -18,6 +19,10 @@ public class Player extends Entity {
         EntityAction actions = new EntityAction("sprites/player/Player.png");
         animation = new Animation(actions);
         state = Actions.IDLE;
+    }
+
+    public void setCollisionManager(CollisionManager collisionManager) {
+        movement.setCollisionManager(collisionManager);
     }
 
     public void updatePlayer(KeyboardInput K) {

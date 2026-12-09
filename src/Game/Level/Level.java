@@ -1,6 +1,7 @@
 package Game.Level;
 
 import Game.Engine.Inputs.KeyboardInput;
+import Game.Engine.Collision.CollisionManager;
 import Game.Engine.Rendering.Camera;
 import Game.Entities.Player;
 import Game.Tiles.Tile;
@@ -32,6 +33,7 @@ public class Level {
 
     private final KeyboardInput input;
     private final Camera camera;
+    private final CollisionManager collisionManager;
 
     public Level(int LevelID) {
         this.input = new KeyboardInput();
@@ -40,6 +42,13 @@ public class Level {
         initialize(LevelID);
         AutoTiler.Result autoTilerResult = AutoTiler.generate(tileMap);
         tiles = initializeTiles(autoTilerResult.spriteMap(), autoTilerResult.invalid());
+        collisionManager = new CollisionManager(
+                tiles,
+                size.width(),
+                size.height(),
+                GameConfig.get().tileSize()
+        );
+        player.setCollisionManager(collisionManager);
     }
 
     public synchronized void setViewportSize(int width, int height) {

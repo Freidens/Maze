@@ -1,18 +1,32 @@
 package Utilities;
 
+import Game.Engine.Collision.CollisionManager;
 import Game.Entities.Entity;
 
 public class Movement {
 
     private final Entity entity;
+    private CollisionManager collisionManager;
 
     public Movement(Entity entity) {
         this.entity = entity;
     }
 
+    public void setCollisionManager(CollisionManager collisionManager) {
+        this.collisionManager = collisionManager;
+    }
+
     private void move(float dx, float dy) {
-        entity.setX(entity.getX() + (dx * entity.getSpeed()));
-        entity.setY(entity.getY() + (dy * entity.getSpeed()));
+        float moveX = dx * entity.getSpeed();
+        float moveY = dy * entity.getSpeed();
+
+        if (collisionManager == null) {
+            entity.setX(entity.getX() + moveX);
+            entity.setY(entity.getY() + moveY);
+            return;
+        }
+
+        collisionManager.move(entity, moveX, moveY);
     }
 
     public void up() {

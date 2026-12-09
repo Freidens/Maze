@@ -47,4 +47,8 @@ public abstract class Entity {
     public Dimension getDimension() {
         return dimension;
     }
+
+    public Hitbox getHitbox() {
+        return hitbox;
+    }
 }

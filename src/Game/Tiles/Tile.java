@@ -1,7 +1,5 @@
-
 package Game.Tiles;
 
-import Utilities.Dimension;
 import Utilities.Hitbox;
 import Utilities.Position;
 
@@ -88,7 +86,6 @@ public class Tile {
         return false;
     }
 
-    // Ground layer: floors and lower wall sections.
     public void renderLowerLayer(Graphics2D g2) {
         int x = (int) position.x();
         int y = (int) position.y();
@@ -134,7 +131,6 @@ public class Tile {
         );
     }
 
-    // Foreground layer: upper wall sections.
     public void renderUpperLayer(Graphics2D g2) {
         if (debugInvalid || type != TileType.WALL) {
             return;
@@ -179,6 +175,14 @@ public class Tile {
 
     public TileType getType() {
         return type;
+    }
+
+    public Hitbox getSolidHitbox() {
+        return solidHitbox;
+    }
+
+    public Hitbox getOcclusionHitbox() {
+        return occlusionHitbox;
     }
 
     public void setOpacity(float opacity) {
