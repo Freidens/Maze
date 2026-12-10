@@ -83,7 +83,10 @@ public class GamePanel extends JPanel {
                     if (finishProceedButton.contains(point)) {
                         winActionHandled = true;
                         onLevelWon.run();
-                    } else if (finishMapButton.contains(point)) onQuit.run();
+                    } else if (finishMapButton.contains(point) && !winActionHandled) {
+                        winActionHandled = true;
+                        onQuit.run();
+                    }
                     return;
                 }
                 if (pauseToggleButton.contains(point) && current != null && !current.isCinematicActive()) {
@@ -287,7 +290,12 @@ public class GamePanel extends JPanel {
                     null
             );
             renderObjectiveOverlay(g2);
-            if (level != null && !level.isLevelWon() && !level.isCinematicActive()) renderPauseToggle(g2);
+            Level current = level;
+            if (current != null && current.isLevelWon()) {
+                renderFinishMenu(g2, current);
+            } else if (current != null && !current.isCinematicActive()) {
+                renderPauseToggle(g2);
+            }
             if (paused) renderPauseOverlay(g2);
         } finally {
             g2.dispose();
@@ -416,27 +424,5 @@ public class GamePanel extends JPanel {
         g2.drawRoundRect(16, 16, boxWidth, boxHeight, 10, 10);
         g2.drawString(status, 30, 39);
 
-        if (current.isLevelWon()) {
-            String title = "MAZE CLEARED!";
-            String instruction = "Press ENTER or ESC to continue";
-            Font oldFont = g2.getFont();
-            g2.setFont(new Font("Serif", Font.BOLD, 34));
-            FontMetrics titleMetrics = g2.getFontMetrics();
-            int titleWidth = titleMetrics.stringWidth(title);
-            int panelWidth = Math.max(titleWidth, g2.getFontMetrics(new Font("SansSerif", Font.PLAIN, 16)).stringWidth(instruction)) + 64;
-            int panelHeight = 132;
-            int x = (getWidth() - panelWidth) / 2;
-            int y = (getHeight() - panelHeight) / 2;
-            g2.setColor(new Color(15, 10, 8, 225));
-            g2.fillRoundRect(x, y, panelWidth, panelHeight, 18, 18);
-            g2.setColor(new Color(225, 177, 94));
-            g2.drawRoundRect(x, y, panelWidth, panelHeight, 18, 18);
-            g2.setColor(new Color(255, 220, 150));
-            g2.drawString(title, (getWidth() - titleWidth) / 2, y + 55);
-            g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
-            int instructionWidth = g2.getFontMetrics().stringWidth(instruction);
-            g2.drawString(instruction, (getWidth() - instructionWidth) / 2, y + 94);
-            g2.setFont(oldFont);
-        }
     }
 }

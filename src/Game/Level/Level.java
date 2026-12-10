@@ -239,13 +239,19 @@ public class Level {
             updateCinematic(deltaTime);
         } else {
             player.updatePlayer(input);
-            completionSeconds += Math.max(0, deltaTime);
         }
         effectTime += Math.max(0, deltaTime);
         particleSystem.update(deltaTime,
                 player.getX() + player.getDimension().width() / 2f,
                 player.getY() + player.getDimension().height() / 2f);
-        if (cinematicState == CinematicState.PLAYING) updateObjectiveProgress();
+        if (cinematicState == CinematicState.PLAYING) {
+            updateObjectiveProgress();
+            // Count only active gameplay time, stopping on the exact update that
+            // triggers the exit cinematic. GamePanel skips updates while paused.
+            if (cinematicState == CinematicState.PLAYING) {
+                completionSeconds += Math.max(0, deltaTime);
+            }
+        }
         updateKeyAnimation(deltaTime);
         updateTileOcclusion(deltaTime);
 
