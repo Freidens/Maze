@@ -72,6 +72,8 @@ public final class AudioManager {
         else if (currentTrack != null) playMusic(currentTrack);
     }
     public synchronized void setEffectsEnabled(boolean enabled) { effectsEnabled = enabled; }
+    public synchronized float getMusicVolume() { return musicVolume; }
+    public synchronized float getEffectsVolume() { return effectsVolume; }
     public synchronized void setMusicVolume(float volume) {
         musicVolume = clamp(volume);
         music.values().forEach(c -> applyVolume(c, musicVolume));

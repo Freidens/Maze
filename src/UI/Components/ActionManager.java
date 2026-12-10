@@ -22,8 +22,8 @@ public class ActionManager implements ActionListener {
             case "CUSTOM_BROWSE" -> frame.openCustomBrowse();
             case "CUSTOM_RANDOM" -> frame.startRandomMaze();
 
-            case "MENU_OPTIONS" -> {}
-            case "MENU_EXIT" -> {}
+            case "MENU_OPTIONS" -> frame.openOptions();
+            case "MENU_EXIT" -> frame.confirmExit();
 
             case "SELECTION_CAMPAIGN" -> frame.changePanel("Campaign_Map");
             case "SELECTION_CUSTOM" -> frame.changePanel("Custom_Menu");

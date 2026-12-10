@@ -9,6 +9,7 @@ import Game.Maze.Model.Maze;
 import Game.Maze.Storage.MazeStorage;
 import UI.panel.CustomMazeBrowserPanel;
 import UI.panel.CustomMazeMenuPanel;
+import UI.panel.OptionsPanel;
 import java.io.IOException;
 import UI.Components.ActionManager;
 import UI.Components.SmoothScroller;
@@ -29,6 +30,7 @@ public class Frame extends JFrame {
     private Panel campaignMap;
     private JComponent customMenu;
     private Panel storyMode;
+    private OptionsPanel optionsPanel;
     private MazeEditorPanel mazeEditor;
     private CustomMazeBrowserPanel customMazeBrowser;
 
@@ -61,15 +63,32 @@ public class Frame extends JFrame {
         setUndecorated(true);
         setResizable(false);
         setLocationRelativeTo(null);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosing(java.awt.event.WindowEvent e) { confirmExit(); }
+        });
         setVisible(true);
     }
+
+    public void confirmExit() {
+        Object[] choices = {"Exit Game", "Keep Playing"};
+        int result = JOptionPane.showOptionDialog(this, "Are you sure you want to exit STACKNSEEK?",
+                "Exit Game", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, choices, choices[1]);
+        if (result == 0) {
+            AudioManager.get().stopMusic();
+            dispose();
+            System.exit(0);
+        }
+    }
+
+    public void openOptions() { changePanel("Options"); }
 
     public void changePanel(String panel) {
         layout.show(container, panel);
 
         switch (panel) {
-            case "Main_Menu", "Mode_Selection" -> AudioManager.get().playMusic("menu");
+            case "Main_Menu", "Mode_Selection", "Options" -> AudioManager.get().playMusic("menu");
             case "Campaign_Map", "Story_Mode" -> AudioManager.get().playMusic("campaign");
             case "Custom_Menu", "Custom_Browse", "Maze_Editor" -> AudioManager.get().playMusic("custom");
             // Gameplay keeps the music selected by the mode that launched it.
@@ -79,6 +98,7 @@ public class Frame extends JFrame {
 
         switch (panel) {
             case "Main_Menu" -> currentPanel = mainMenu;
+            case "Options" -> currentPanel = null;
             case "Mode_Selection" -> currentPanel = modeSelection;
             case "Campaign_Map" -> currentPanel = campaignMap;
             case "Custom_Menu" -> currentPanel = customMenu;
@@ -144,6 +164,9 @@ public class Frame extends JFrame {
         mainMenu = factory.create("Main_Menu");
         modeSelection = factory.create("Mode_Selection");
         campaignMap = factory.create("Campaign_Map");
+        optionsPanel = new OptionsPanel(() -> changePanel("Main_Menu"));
+        container.add(optionsPanel, "Options");
+        installButtonSounds(optionsPanel);
         customMenu = new CustomMazeMenuPanel(this::openMazeEditor, this::openCustomBrowse, this::startRandomMaze, () -> changePanel("Mode_Selection"));
         storyMode = factory.create("Story_Mode");
 
