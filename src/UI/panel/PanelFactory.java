@@ -31,7 +31,7 @@ public class PanelFactory {
     }
 
     public Panel create(String panel) {
-        String jsonPath = "/Files ni Jison/panel/panel.json";
+        String jsonPath = "/config/panel.json";
 
         try (InputStream input = getClass().getResourceAsStream(jsonPath);
              Reader reader = new InputStreamReader(

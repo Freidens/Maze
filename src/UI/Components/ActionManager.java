@@ -18,6 +18,10 @@ public class ActionManager implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         switch (e.getActionCommand()) {
             case "MENU_PLAY", "CAMPAIGN_BACK", "CUSTOM_BACK", "STORY_BACK" -> frame.changePanel("Mode_Selection");
+            case "CUSTOM_CREATE" -> frame.openMazeEditor();
+            case "CUSTOM_BROWSE" -> {}
+            case "CUSTOM_RANDOM" -> {}
+
             case "MENU_OPTIONS" -> {}
             case "MENU_EXIT" -> {}
 

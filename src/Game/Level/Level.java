@@ -410,7 +410,7 @@ public class Level {
     }
 
     private void initialize(int LevelID) {
-        String path = "Files ni Jison/level/level_" + LevelID + ".json";
+        String path = "level/level_" + LevelID + ".json";
 
         try (InputStream stream = getClass().getClassLoader()
                 .getResourceAsStream(path)) {

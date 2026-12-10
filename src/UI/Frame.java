@@ -1,6 +1,7 @@
 package UI;
 
 import Game.Screen.GamePanel;
+import Game.Maze.Editor.MazeEditorPanel;
 import UI.Components.ActionManager;
 import UI.Components.SmoothScroller;
 import UI.panel.Panel;
@@ -19,6 +20,7 @@ public class Frame extends JFrame {
     private Panel campaignMap;
     private Panel customMenu;
     private Panel storyMode;
+    private MazeEditorPanel mazeEditor;
 
     private final GamePanel gamePanel;
 
@@ -55,6 +57,7 @@ public class Frame extends JFrame {
             case "Campaign_Map" -> currentPanel = campaignMap;
             case "Custom_Menu" -> currentPanel = customMenu;
             case "Story_Mode" -> currentPanel = storyMode;
+            case "Maze_Editor" -> currentPanel = null;
             case "Gameplay" -> {
                 currentPanel = null;
                 gameActive = true;
@@ -93,6 +96,8 @@ public class Frame extends JFrame {
         container.add(modeSelection, "Mode_Selection");
         container.add(initializeScrolling(campaignMap), "Campaign_Map");
         container.add(customMenu, "Custom_Menu");
+        mazeEditor = new MazeEditorPanel(() -> changePanel("Custom_Menu"));
+        container.add(mazeEditor, "Maze_Editor");
         container.add(storyMode, "Story_Mode");
         container.add(gamePanel, "Gameplay");
         changePanel("Main_Menu");
@@ -126,5 +131,9 @@ public class Frame extends JFrame {
 
     public GamePanel getGamePanel() {
         return gamePanel;
+    }
+
+    public void openMazeEditor() {
+        changePanel("Maze_Editor");
     }
 }
