@@ -123,7 +123,7 @@ public class Frame extends JFrame {
         JScrollBar horizontalBar = scrollPane.getHorizontalScrollBar();
         horizontalBar.setPreferredSize(new Dimension(0, 0));
 
-        SmoothScroller smoothScroller = new SmoothScroller(horizontalBar);
+        SmoothScroller smoothScroller = new SmoothScroller(horizontalBar, 100.0, 0.05);
 
         scrollPane.addMouseWheelListener(smoothScroller::handleWheel);
         scrollPane.getViewport().addMouseWheelListener(smoothScroller::handleWheel);

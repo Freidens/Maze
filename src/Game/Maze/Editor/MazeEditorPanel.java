@@ -98,8 +98,8 @@ public class MazeEditorPanel extends JPanel {
         scroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 
-        verticalScroller = new SmoothScroller(scroll.getVerticalScrollBar());
-        horizontalScroller = new SmoothScroller(scroll.getHorizontalScrollBar());
+        verticalScroller = new SmoothScroller(scroll.getVerticalScrollBar(), 100.0, 0.18);
+        horizontalScroller = new SmoothScroller(scroll.getHorizontalScrollBar(), 100.0, 0.18);
         MouseWheelListener wheelHandler = this::handleScroll;
         scroll.addMouseWheelListener(wheelHandler);
         scroll.getViewport().addMouseWheelListener(wheelHandler);

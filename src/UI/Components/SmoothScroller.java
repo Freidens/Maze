@@ -9,11 +9,13 @@ public class SmoothScroller {
     private final Timer timer;
     private double currentPosition;
     private double targetPosition;
-    private static final double SCROLL_AMOUNT = 100.0;
-    private static final double EASING = 0.01;
+    private double SCROLL_AMOUNT;
+    private double EASING;
 
-    public SmoothScroller(JScrollBar scrollBar) {
+    public SmoothScroller(JScrollBar scrollBar, double SCROLL_AMOUNT, double EASING) {
         this.scrollBar = scrollBar;
+        this.SCROLL_AMOUNT = SCROLL_AMOUNT;
+        this.EASING = EASING;
         currentPosition = scrollBar.getValue();
         targetPosition = currentPosition;
         timer = new Timer(16, e -> update());
