@@ -3,6 +3,9 @@ package Game.Level;
 import Game.Engine.Inputs.KeyboardInput;
 import Game.Engine.Collision.CollisionManager;
 import Game.Engine.Rendering.Camera;
+import Game.Engine.Rendering.LightingRenderer;
+import Game.Engine.Rendering.ParticleSystem;
+import Game.Engine.Rendering.PostProcessingRenderer;
 import Game.Entities.Player;
 import Game.Maze.Model.Maze;
 import Game.Tiles.Tile;
@@ -63,6 +66,9 @@ public class Level {
 
     private final KeyboardInput input;
     private final Camera camera;
+    private final LightingRenderer lightingRenderer;
+    private final ParticleSystem particleSystem = new ParticleSystem();
+    private double effectTime;
 
     public Level(int levelID) {
         this(openCampaignLevel(levelID));
@@ -114,6 +120,9 @@ public class Level {
     private Level(InputStream levelStream) {
         this.input = new KeyboardInput();
         this.camera = new Camera();
+        this.lightingRenderer = new LightingRenderer(
+                GameConfig.get().virtualWidth(), GameConfig.get().virtualHeight()
+        );
         initializeTileImages();
         initializeKeyAnimations();
         initialize(levelStream);
@@ -189,17 +198,41 @@ public class Level {
                 }
             }
 
+            particleSystem.render(worldGraphics);
+
             if (DEBUG_HITBOXES) {
                 renderDebugHitboxes(worldGraphics, startX, startY, endX, endY);
             }
         } finally {
             worldGraphics.dispose();
         }
+
+        // Composite lighting in virtual viewport coordinates, after camera translation.
+        float playerCenterX = player.getX() + player.getDimension().width() / 2f
+                - camera.getRenderX();
+        float playerCenterY = player.getY() + player.getDimension().height() / 2f
+                - camera.getRenderY();
+        float purpleX = playerCenterX;
+        float purpleY = playerCenterY;
+        boolean showPurpleLight = keyTile != null && !keyCollected;
+        if (showPurpleLight) {
+            int tileSize = GameConfig.get().tileSize();
+            purpleX = keyTile.x * tileSize + tileSize / 2f - camera.getRenderX();
+            purpleY = keyTile.y * tileSize + tileSize / 2f - camera.getRenderY();
+        }
+        lightingRenderer.render(g2, playerCenterX, playerCenterY,
+                purpleX, purpleY, showPurpleLight);
+        PostProcessingRenderer.apply(g2, GameConfig.get().virtualWidth(),
+                GameConfig.get().virtualHeight(), effectTime);
     }
 
     public synchronized void updateLevel(double deltaTime) {
         if (levelWon) return;
         player.updatePlayer(input);
+        effectTime += Math.max(0, deltaTime);
+        particleSystem.update(deltaTime,
+                player.getX() + player.getDimension().width() / 2f,
+                player.getY() + player.getDimension().height() / 2f);
         updateObjectiveProgress();
         updateKeyAnimation(deltaTime);
         updateTileOcclusion(deltaTime);
