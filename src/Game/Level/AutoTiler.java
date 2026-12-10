@@ -228,7 +228,10 @@ public final class AutoTiler {
                 {true,false,true,false}, {false,true,true,false}, {true,false,false,true},
                 {false,true,false,true}, {false,true,false,false}, {true,false,false,false},
                 {false,false,true,false}, {false,false,false,true}, {true,true,false,true},
-                {true,true,true,false}, {true,false,true,true}, {false,true,true,true}
+                {true,true,true,false}, {true,false,true,true}, {false,true,true,true},
+                // Isolated floor: walls on all four sides. This can occur in
+                // imported mazes even when the maze's main route is solvable.
+                {false,false,false,false}
         };
         for (int i = 0; i < patterns.length; i++) if (Arrays.equals(actual, patterns[i])) return i;
         throw new IllegalStateException("No floor sprite matches terrain cell (" + x + ", " + y + ").");

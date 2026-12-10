@@ -33,7 +33,7 @@ import java.awt.Point;
 public class Level {
 
     // Set to false to hide collision hitboxes after debugging.
-    private static final boolean DEBUG_HITBOXES = true;
+    private static final boolean DEBUG_HITBOXES = false;
 
     // Horizontal wall fade settings.
     private static final int OCCLUSION_RADIUS_TILES = 2;
