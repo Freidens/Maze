@@ -28,6 +28,9 @@ public final class GameConfig {
 
     private final int updatesPerSecond;
     private final int framesPerSecond;
+    private final int playerWidth;
+    private final int playerHeight;
+    private final int playerSpeed;
 
     private GameConfig(JsonObject json) {
         JsonObject world = json.getAsJsonObject("world");
@@ -48,6 +51,11 @@ public final class GameConfig {
 
         updatesPerSecond = game.get("updatesPerSecond").getAsInt();
         framesPerSecond = game.get("framesPerSecond").getAsInt();
+
+        JsonObject player = json.getAsJsonObject("player");
+        playerWidth = player.get("width").getAsInt();
+        playerHeight = player.get("height").getAsInt();
+        playerSpeed = player.get("speed").getAsInt();
 
         validate();
     }
@@ -78,6 +86,7 @@ public final class GameConfig {
                 virtualHeight <= 0 ||
                 updatesPerSecond <= 0 ||
                 framesPerSecond <= 0 ||
+                playerWidth <= 0 || playerHeight <= 0 || playerSpeed <= 0 ||
                 cameraFollowSpeed <= 0) {
 
             throw new IllegalArgumentException(
@@ -125,4 +134,8 @@ public final class GameConfig {
     public int framesPerSecond() {
         return framesPerSecond;
     }
+
+    public int playerWidth() { return playerWidth; }
+    public int playerHeight() { return playerHeight; }
+    public int playerSpeed() { return playerSpeed; }
 }

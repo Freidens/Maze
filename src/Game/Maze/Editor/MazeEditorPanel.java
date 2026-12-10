@@ -22,6 +22,7 @@ public class MazeEditorPanel extends JPanel {
     private enum Tool { WALL, FLOOR, START, END, ERASER }
     private final Runnable backAction;
     private Maze maze;
+    private Integer editingMazeId;
     private Tool selectedTool = Tool.WALL;
     private final GridCanvas gridCanvas = new GridCanvas();
     private final JComboBox<Integer> widthChoice = new JComboBox<>(new Integer[]{16,32,64,128});
@@ -303,6 +304,22 @@ public class MazeEditorPanel extends JPanel {
         gridCanvas.repaint();
     }
 
+    public void loadSavedMaze(int id) throws IOException {
+        maze = MazeStorage.loadMaze(id);
+        editingMazeId = id;
+        widthChoice.setSelectedItem(maze.getWidth());
+        heightChoice.setSelectedItem(maze.getHeight());
+        undo.clear(); redo.clear(); strokeBefore = null; solution = Collections.emptyList();
+        gridCanvas.revalidate(); gridCanvas.repaint();
+    }
+
+    public void startNewMaze() {
+        maze = new Maze(16, 16); editingMazeId = null;
+        widthChoice.setSelectedItem(16); heightChoice.setSelectedItem(16);
+        undo.clear(); redo.clear(); strokeBefore = null; solution = Collections.emptyList();
+        gridCanvas.revalidate(); gridCanvas.repaint();
+    }
+
     private void saveMaze() {
         if (maze.getStart() == null || maze.getEnd() == null) {
             JOptionPane.showMessageDialog(this, "Place both a Start and an End point before saving."); return;
@@ -311,7 +328,9 @@ public class MazeEditorPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "This maze has no valid route. Add or remove walls before saving."); return;
         }
         try {
-            int id = MazeStorage.saveNew(maze);
+            int id;
+            if (editingMazeId == null) { id = MazeStorage.saveNew(maze); editingMazeId = id; }
+            else { id = editingMazeId; MazeStorage.update(id, maze); }
             JOptionPane.showMessageDialog(this, "Maze saved as level_" + id + ".json");
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Could not save maze: " + ex.getMessage(), "Save error", JOptionPane.ERROR_MESSAGE);

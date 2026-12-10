@@ -2,6 +2,9 @@ package UI;
 
 import Game.Screen.GamePanel;
 import Game.Maze.Editor.MazeEditorPanel;
+import Game.Maze.Storage.MazeStorage;
+import UI.panel.CustomMazeBrowserPanel;
+import java.io.IOException;
 import UI.Components.ActionManager;
 import UI.Components.SmoothScroller;
 import UI.panel.Panel;
@@ -21,6 +24,7 @@ public class Frame extends JFrame {
     private Panel customMenu;
     private Panel storyMode;
     private MazeEditorPanel mazeEditor;
+    private CustomMazeBrowserPanel customMazeBrowser;
 
     private final GamePanel gamePanel;
 
@@ -56,6 +60,7 @@ public class Frame extends JFrame {
             case "Mode_Selection" -> currentPanel = modeSelection;
             case "Campaign_Map" -> currentPanel = campaignMap;
             case "Custom_Menu" -> currentPanel = customMenu;
+            case "Custom_Browse" -> currentPanel = null;
             case "Story_Mode" -> currentPanel = storyMode;
             case "Maze_Editor" -> currentPanel = null;
             case "Gameplay" -> {
@@ -96,6 +101,8 @@ public class Frame extends JFrame {
         container.add(modeSelection, "Mode_Selection");
         container.add(initializeScrolling(campaignMap), "Campaign_Map");
         container.add(customMenu, "Custom_Menu");
+        customMazeBrowser = new CustomMazeBrowserPanel(() -> changePanel("Custom_Menu"), this::playCustomMaze, this::editCustomMaze, this::deleteCustomMaze);
+        container.add(customMazeBrowser, "Custom_Browse");
         mazeEditor = new MazeEditorPanel(() -> changePanel("Custom_Menu"));
         container.add(mazeEditor, "Maze_Editor");
         container.add(storyMode, "Story_Mode");
@@ -134,6 +141,27 @@ public class Frame extends JFrame {
     }
 
     public void openMazeEditor() {
+        mazeEditor.startNewMaze();
         changePanel("Maze_Editor");
+    }
+
+    public void openCustomBrowse() {
+        customMazeBrowser.refreshMazes();
+        changePanel("Custom_Browse");
+    }
+
+    private void playCustomMaze(int id) {
+        try { gamePanel.startCustomLevel(MazeStorage.getPath(id)); changePanel("Gameplay"); }
+        catch (RuntimeException ex) { JOptionPane.showMessageDialog(this, "Could not start this maze: " + ex.getMessage(), "Load error", JOptionPane.ERROR_MESSAGE); }
+    }
+
+    private void editCustomMaze(int id) {
+        try { mazeEditor.loadSavedMaze(id); changePanel("Maze_Editor"); }
+        catch (IOException | RuntimeException ex) { JOptionPane.showMessageDialog(this, "Could not open this maze: " + ex.getMessage(), "Edit error", JOptionPane.ERROR_MESSAGE); }
+    }
+
+    private void deleteCustomMaze(int id) {
+        try { MazeStorage.delete(id); customMazeBrowser.refreshMazes(); }
+        catch (IOException ex) { JOptionPane.showMessageDialog(this, "Could not delete this maze: " + ex.getMessage(), "Delete error", JOptionPane.ERROR_MESSAGE); }
     }
 }

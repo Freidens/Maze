@@ -1,26 +1,27 @@
 package Game.Maze.Storage;
 
-import com.google.gson.*;
 import Game.Maze.Model.Maze;
+import com.google.gson.*;
 import java.awt.Point;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.*;
 import java.util.regex.*;
 
+/** Persistent storage for user-created mazes. */
 public final class MazeStorage {
     private static final Path DIRECTORY = storageDirectory();
+    private static final Pattern LEVEL_FILE = Pattern.compile("level_(\\d+)\\.json");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private MazeStorage() {}
 
-    /** Writable custom levels: project/GameData in development, AppData when packaged. */
     private static Path storageDirectory() {
         try {
-            boolean runningFromJar = MazeStorage.class.getProtectionDomain().getCodeSource()
-                    .getLocation().toURI().getPath().toLowerCase().endsWith(".jar");
-            if (runningFromJar) {
+            boolean jar = MazeStorage.class.getProtectionDomain().getCodeSource().getLocation().toURI().getPath().toLowerCase().endsWith(".jar");
+            if (jar) {
                 String appData = System.getenv("APPDATA");
-                Path base = appData == null || appData.isBlank()
-                        ? Paths.get(System.getProperty("user.home"), ".stacknseek")
-                        : Paths.get(appData, "STACKNSEEK");
+                Path base = appData == null || appData.isBlank() ? Paths.get(System.getProperty("user.home"), ".stacknseek") : Paths.get(appData, "STACKNSEEK");
                 return base.resolve("level");
             }
         } catch (Exception ignored) { }
@@ -28,46 +29,74 @@ public final class MazeStorage {
     }
 
     public static Path getDirectory() { return DIRECTORY; }
-    private static final Pattern LEVEL_FILE = Pattern.compile("level_(\\d+)\\.json");
-    private MazeStorage() {}
-
-    public static int saveNew(Maze maze) throws IOException {
+    public static List<Integer> listMazeIds() throws IOException {
         Files.createDirectories(DIRECTORY);
-        int id = nextIdentifier();
-        JsonObject root = new JsonObject();
-        root.addProperty("width", maze.getWidth());
-        root.addProperty("height", maze.getHeight());
-        addPoint(root, "start", maze.getStart());
-        addPoint(root, "end", maze.getEnd());
-        JsonArray rows = new JsonArray();
-        for (int y = 0; y < maze.getHeight(); y++) {
-            JsonArray row = new JsonArray();
-            for (int x = 0; x < maze.getWidth(); x++) row.add(maze.getCell(x, y));
-            rows.add(row);
-        }
-        root.add("tiles", rows);
-        Path target = DIRECTORY.resolve("level_" + id + ".json");
-        Files.writeString(target, new GsonBuilder().setPrettyPrinting().create().toJson(root), StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-        return id;
-    }
-
-    private static void addPoint(JsonObject root, String name, Point point) {
-        if (point == null) return;
-        JsonObject value = new JsonObject();
-        value.addProperty("x", point.x);
-        value.addProperty("y", point.y);
-        root.add(name, value);
-    }
-
-    private static int nextIdentifier() throws IOException {
-        int max = 0;
+        List<Integer> ids = new ArrayList<>();
         try (DirectoryStream<Path> files = Files.newDirectoryStream(DIRECTORY, "level_*.json")) {
             for (Path file : files) {
-                Matcher matcher = LEVEL_FILE.matcher(file.getFileName().toString());
-                if (matcher.matches()) max = Math.max(max, Integer.parseInt(matcher.group(1)));
+                Matcher m = LEVEL_FILE.matcher(file.getFileName().toString());
+                if (m.matches()) ids.add(Integer.parseInt(m.group(1)));
             }
         }
-        return max + 1;
+        ids.sort(Integer::compareTo);
+        return ids;
     }
+    public static Path getPath(int id) { return DIRECTORY.resolve("level_" + id + ".json"); }
+    public static JsonObject readLevel(int id) throws IOException {
+        Path path = getPath(id);
+        JsonObject root = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+        if (!root.has("size")) {
+            // Upgrade Phase 2.x custom-maze files to the shared campaign level schema.
+            JsonObject upgraded = new JsonObject();
+            upgraded.addProperty("LevelID", id);
+            JsonObject size = new JsonObject();
+            size.addProperty("width", root.get("width").getAsInt());
+            size.addProperty("height", root.get("height").getAsInt());
+            upgraded.add("size", size);
+            upgraded.add("tiles", root.getAsJsonArray("tiles"));
+            JsonObject player = new JsonObject();
+            JsonObject spawn = root.has("start") ? root.getAsJsonObject("start") : new JsonObject();
+            if (!root.has("start")) { spawn.addProperty("x", 1); spawn.addProperty("y", 0); }
+            player.add("spawn", spawn);
+            upgraded.add("player", player);
+            if (root.has("end")) upgraded.add("end", root.get("end"));
+            Files.writeString(path, GSON.toJson(upgraded), StandardCharsets.UTF_8, StandardOpenOption.TRUNCATE_EXISTING);
+            return upgraded;
+        }
+        return root;
+    }
+    public static Maze loadMaze(int id) throws IOException {
+        JsonObject root = readLevel(id);
+        JsonObject size = root.getAsJsonObject("size");
+        JsonArray rows = root.getAsJsonArray("tiles");
+        Maze maze = new Maze(size.get("width").getAsInt(), size.get("height").getAsInt());
+        int[][] cells = new int[maze.getHeight()][maze.getWidth()];
+        for (int y=0; y<maze.getHeight(); y++) for (int x=0; x<maze.getWidth(); x++) cells[y][x] = rows.get(y).getAsJsonArray().get(x).getAsInt();
+        maze.restoreCells(cells);
+        maze.setStart(readPoint(root.getAsJsonObject("player").getAsJsonObject("spawn")));
+        if (root.has("end")) maze.setEnd(readPoint(root.getAsJsonObject("end")));
+        return maze;
+    }
+    private static Point readPoint(JsonObject p) { return new Point(p.get("x").getAsInt(), p.get("y").getAsInt()); }
+
+    public static int saveNew(Maze maze) throws IOException {
+        int id = listMazeIds().stream().mapToInt(Integer::intValue).max().orElse(0) + 1;
+        write(id, maze);
+        return id;
+    }
+    public static void update(int id, Maze maze) throws IOException { write(id, maze); }
+    private static void write(int id, Maze maze) throws IOException {
+        if (maze.getStart() == null) throw new IOException("Maze must have a player spawn point.");
+        Files.createDirectories(DIRECTORY);
+        JsonObject root = new JsonObject();
+        root.addProperty("LevelID", id);
+        JsonObject size = new JsonObject(); size.addProperty("width", maze.getWidth()); size.addProperty("height", maze.getHeight()); root.add("size", size);
+        JsonArray rows = new JsonArray();
+        for (int y=0; y<maze.getHeight(); y++) { JsonArray row = new JsonArray(); for (int x=0; x<maze.getWidth(); x++) row.add(maze.getCell(x,y)); rows.add(row); }
+        root.add("tiles", rows);
+        JsonObject player = new JsonObject(); JsonObject spawn = new JsonObject(); spawn.addProperty("x", maze.getStart().x); spawn.addProperty("y", maze.getStart().y); player.add("spawn", spawn); root.add("player", player);
+        if (maze.getEnd() != null) { JsonObject end = new JsonObject(); end.addProperty("x", maze.getEnd().x); end.addProperty("y", maze.getEnd().y); root.add("end", end); }
+        Files.writeString(getPath(id), GSON.toJson(root), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+    }
+    public static void delete(int id) throws IOException { Files.deleteIfExists(getPath(id)); }
 }

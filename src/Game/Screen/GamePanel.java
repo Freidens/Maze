@@ -10,6 +10,7 @@ import java.awt.*;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 
 public class GamePanel extends JPanel {
 
@@ -59,6 +60,16 @@ public class GamePanel extends JPanel {
                 config.virtualHeight()
         );
 
+        requestFocusInWindow();
+        repaint();
+    }
+
+    public void startCustomLevel(Path levelPath) {
+        if (keyboardInput != null) { removeKeyListener(keyboardInput); keyboardInput.clear(); }
+        level = new Level(levelPath);
+        keyboardInput = level.getInput();
+        addKeyListener(keyboardInput);
+        level.setViewportSize(config.virtualWidth(), config.virtualHeight());
         requestFocusInWindow();
         repaint();
     }

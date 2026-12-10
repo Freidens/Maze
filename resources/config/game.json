@@ -15,5 +15,10 @@
     "game": {
         "updatesPerSecond": 120,
         "framesPerSecond": 120
+    },
+    "player": {
+        "width": 128,
+        "height": 128,
+        "speed": 3
     }
 }

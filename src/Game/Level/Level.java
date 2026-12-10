@@ -19,6 +19,8 @@ import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -42,20 +44,35 @@ public class Level {
     private final KeyboardInput input;
     private final Camera camera;
 
-    public Level(int LevelID) {
+    public Level(int levelID) {
+        this(openCampaignLevel(levelID));
+    }
+
+    public Level(Path customLevelPath) {
+        this(openCustomLevel(customLevelPath));
+    }
+
+    private Level(InputStream levelStream) {
         this.input = new KeyboardInput();
         this.camera = new Camera();
         initializeTileImages();
-        initialize(LevelID);
+        initialize(levelStream);
         AutoTiler.Result autoTilerResult = AutoTiler.generate(tileMap);
         tiles = initializeTiles(autoTilerResult.spriteMap(), autoTilerResult.invalid());
-        CollisionManager collisionManager = new CollisionManager(
-                tiles,
-                size.width(),
-                size.height(),
-                GameConfig.get().tileSize()
-        );
+        CollisionManager collisionManager = new CollisionManager(tiles, size.width(), size.height(), GameConfig.get().tileSize());
         player.setCollisionManager(collisionManager);
+    }
+
+    private static InputStream openCampaignLevel(int levelID) {
+        String path = "level/level_" + levelID + ".json";
+        InputStream stream = Level.class.getClassLoader().getResourceAsStream(path);
+        if (stream == null) throw new IllegalArgumentException("Campaign level not found: " + path);
+        return stream;
+    }
+
+    private static InputStream openCustomLevel(Path path) {
+        try { return Files.newInputStream(path); }
+        catch (IOException e) { throw new UncheckedIOException("Could not open custom maze: " + path, e); }
     }
 
     public synchronized void setViewportSize(int width, int height) {
@@ -409,53 +426,30 @@ public class Level {
         }
     }
 
-    private void initialize(int LevelID) {
-        String path = "level/level_" + LevelID + ".json";
-
-        try (InputStream stream = getClass().getClassLoader()
-                .getResourceAsStream(path)) {
-            if (stream == null) throw new FileNotFoundException(path + " not found");
-
-            JsonObject loader = JsonParser.parseReader(
-                    new InputStreamReader(stream)
-            ).getAsJsonObject();
-            JsonObject size = loader.getAsJsonObject("size");
+    private void initialize(InputStream stream) {
+        try (InputStream inputStream = stream) {
+            JsonObject loader = JsonParser.parseReader(new InputStreamReader(inputStream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject levelSize = loader.getAsJsonObject("size");
             JsonArray rows = loader.getAsJsonArray("tiles");
-            JsonObject player = loader.getAsJsonObject("player");
-            JsonObject position = player.getAsJsonObject("spawn");
-            JsonObject dimension = player.getAsJsonObject("dimension");
+            JsonObject playerData = loader.getAsJsonObject("player");
+            JsonObject spawn = playerData.getAsJsonObject("spawn");
             int tileSize = GameConfig.get().tileSize();
-
-            this.size = new Dimension(
-                    size.get("width").getAsInt(),
-                    size.get("height").getAsInt()
-            );
-
+            this.size = new Dimension(levelSize.get("width").getAsInt(), levelSize.get("height").getAsInt());
             this.tileMap = new double[this.size.height()][this.size.width()];
-            for (int y = 0; y < rows.size(); y++) {
+            for (int y=0; y<rows.size(); y++) {
                 JsonArray columns = rows.get(y).getAsJsonArray();
-
-                for (int x = 0; x < columns.size(); x++) {
-                    tileMap[y][x] = columns.get(x).getAsDouble();
-                }
+                for (int x=0; x<columns.size(); x++) tileMap[y][x] = columns.get(x).getAsDouble();
             }
-
+            GameConfig config = GameConfig.get();
             this.player = new Player(
-                    new Position(
-                            position.get("x").getAsDouble() * tileSize,
-                            position.get("y").getAsDouble() * tileSize
-                    ),
-                    new Dimension(
-                            dimension.get("width").getAsInt(),
-                            dimension.get("height").getAsInt()
-                    ),
-                    player.get("speed").getAsInt()
+                    new Position(spawn.get("x").getAsDouble() * tileSize, spawn.get("y").getAsDouble() * tileSize),
+                    new Dimension(config.playerWidth(), config.playerHeight()),
+                    config.playerSpeed()
             );
         } catch (IOException e) {
-            throw new RuntimeException("Failed to load level: " + LevelID, e);
+            throw new UncheckedIOException("Failed to load level data.", e);
         }
     }
-
 
     private int[] getVisibleTileBounds() {
         int tileSize = GameConfig.get().tileSize();
