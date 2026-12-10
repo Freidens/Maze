@@ -15,6 +15,7 @@ import UI.panel.PanelFactory;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.util.prefs.Preferences;
 
 public class Frame extends JFrame {
 
@@ -35,12 +36,20 @@ public class Frame extends JFrame {
 
     private volatile Panel currentPanel;
     private volatile boolean gameActive = false;
+    private static final int CAMPAIGN_LEVEL_COUNT = 10;
+    private final Preferences progress = Preferences.userNodeForPackage(Frame.class);
+    private int highestUnlockedLevel = 1;
 
     public Frame() {
         this.layout = new CardLayout();
         this.container = new JPanel(layout);
         this.gamePanel = new GamePanel();
+        highestUnlockedLevel = Math.max(1, Math.min(CAMPAIGN_LEVEL_COUNT,
+                progress.getInt("campaign.highestUnlockedLevel", 1)));
         initializePanels();
+        refreshCampaignLocks();
+
+        gamePanel.setOnQuit(() -> changePanel("Campaign_Map"));
 
         setContentPane(container);
         setFocusable(true);
@@ -76,8 +85,33 @@ public class Frame extends JFrame {
     }
 
     public void startGame(int levelID) {
-        gamePanel.startLevel(levelID, () -> changePanel("Campaign_Map"));
+        if (levelID < 1 || levelID > CAMPAIGN_LEVEL_COUNT || levelID > highestUnlockedLevel) {
+            return;
+        }
+        gamePanel.setOnQuit(() -> changePanel("Campaign_Map"));
+        gamePanel.startLevel(levelID, () -> completeCampaignLevel(levelID));
         changePanel("Gameplay");
+    }
+
+    private void completeCampaignLevel(int completedLevel) {
+        if (completedLevel < CAMPAIGN_LEVEL_COUNT) {
+            highestUnlockedLevel = Math.max(highestUnlockedLevel, completedLevel + 1);
+            progress.putInt("campaign.highestUnlockedLevel", highestUnlockedLevel);
+            refreshCampaignLocks();
+            startGame(completedLevel + 1);
+        } else {
+            highestUnlockedLevel = CAMPAIGN_LEVEL_COUNT;
+            progress.putInt("campaign.highestUnlockedLevel", highestUnlockedLevel);
+            refreshCampaignLocks();
+            changePanel("Campaign_Map");
+        }
+    }
+
+    private void refreshCampaignLocks() {
+        if (campaignMap == null) return;
+        for (int level = 1; level <= CAMPAIGN_LEVEL_COUNT; level++) {
+            campaignMap.setButtonLocked("CAMPAIGN_LEVEL" + level, level > highestUnlockedLevel);
+        }
     }
 
     public void updateCurrentPanel(double deltaTime) {
@@ -156,6 +190,7 @@ public class Frame extends JFrame {
         try {
             Maze generatedMaze = RandomMazeGenerator.generate();
             RandomMazeGenerator.validate(generatedMaze);
+            gamePanel.setOnQuit(() -> changePanel("Custom_Menu"));
             gamePanel.startRandomMaze(generatedMaze, () -> changePanel("Custom_Menu"));
             changePanel("Gameplay");
         } catch (RuntimeException ex) {
@@ -166,6 +201,7 @@ public class Frame extends JFrame {
 
     private void playCustomMaze(int id) {
         try {
+            gamePanel.setOnQuit(this::openCustomBrowse);
             gamePanel.startCustomLevel(MazeStorage.getPath(id), this::openCustomBrowse);
             changePanel("Gameplay");
         } catch (RuntimeException ex) {

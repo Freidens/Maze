@@ -25,12 +25,18 @@ public class PanelFactory {
 
     private final int screenWidth = Toolkit.getDefaultToolkit().getScreenSize().width;
     private final int screenHeight = Toolkit.getDefaultToolkit().getScreenSize().height;
+    private int designWidth = screenWidth;
+    private int designHeight = screenHeight;
 
     public PanelFactory(ActionListener actionListener) {
         this.actionListener = actionListener;
     }
 
     public Panel create(String panel) {
+        // Campaign map art is authored on a 1280x720 coordinate grid,
+        // even though its scrollable background is 2560x720.
+        designWidth = "Campaign_Map".equals(panel) ? 1280 : screenWidth;
+        designHeight = "Campaign_Map".equals(panel) ? 720 : screenHeight;
         String jsonPath = "/config/panel.json";
 
         try (InputStream input = getClass().getResourceAsStream(jsonPath);
@@ -112,8 +118,8 @@ public class PanelFactory {
         double relativeX = positionData.get("x").getAsDouble();
         double relativeY = positionData.get("y").getAsDouble();
 
-        int x = (int) (screenWidth * relativeX) - width / 2;
-        int y = (int) (screenHeight * relativeY) - height / 2;
+        int x = (int) (designWidth * relativeX) - width / 2;
+        int y = (int) (designHeight * relativeY) - height / 2;
 
         Position position = new Position(x, y);
         Dimension dimension = new Dimension(width, height);
@@ -153,16 +159,13 @@ public class PanelFactory {
                 extractSprite(spriteSheet, lockedData, width, height)
         };
 
-        int screenWidth = Toolkit.getDefaultToolkit().getScreenSize().width;
-        int screenHeight = Toolkit.getDefaultToolkit().getScreenSize().height;
-
         JsonObject positionData = data.getAsJsonObject("position");
 
         double relativeX = positionData.get("x").getAsDouble();
         double relativeY = positionData.get("y").getAsDouble();
 
-        int x = (int) (screenWidth * relativeX) - width / 2;
-        int y = (int) (screenHeight * relativeY) - height / 2;
+        int x = (int) (designWidth * relativeX) - width / 2;
+        int y = (int) (designHeight * relativeY) - height / 2;
 
         Position position = new Position(x, y);
         Dimension dimension = new Dimension(width, height);

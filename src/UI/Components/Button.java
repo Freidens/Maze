@@ -34,6 +34,8 @@ public class Button {
         this.currentImage = image[0];
     }
 
+    public String getCommand() { return command; }
+
     public void unlock() {
         isLocked = false;
     }

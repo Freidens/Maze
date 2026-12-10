@@ -12,6 +12,8 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 
@@ -25,6 +27,12 @@ public class GamePanel extends JPanel {
     private KeyboardInput keyboardInput;
     private Runnable onLevelWon = () -> {};
     private boolean winActionHandled;
+    private volatile boolean paused;
+    private Runnable onQuit = () -> {};
+    private Runnable restartAction = () -> {};
+    private Rectangle resumeButton = new Rectangle();
+    private Rectangle restartButton = new Rectangle();
+    private Rectangle quitButton = new Rectangle();
 
     public GamePanel() {
         framebuffer = new BufferedImage(
@@ -41,6 +49,12 @@ public class GamePanel extends JPanel {
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ESCAPE && level != null && !level.isLevelWon()) {
+                    paused = !paused;
+                    if (keyboardInput != null) keyboardInput.clear();
+                    repaint();
+                    return;
+                }
                 Level current = level;
                 if (current != null && current.isLevelWon()
                         && (e.getKeyCode() == KeyEvent.VK_ENTER || e.getKeyCode() == KeyEvent.VK_ESCAPE)
@@ -60,6 +74,27 @@ public class GamePanel extends JPanel {
                 }
             }
         });
+
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (!paused) return;
+                Point point = e.getPoint();
+                if (resumeButton.contains(point)) {
+                    paused = false;
+                    requestFocusInWindow();
+                } else if (restartButton.contains(point)) {
+                    paused = false;
+                    restartAction.run();
+                    requestFocusInWindow();
+                } else if (quitButton.contains(point)) {
+                    paused = false;
+                    if (keyboardInput != null) keyboardInput.clear();
+                    onQuit.run();
+                }
+                repaint();
+            }
+        });
     }
 
     public void startLevel(int levelID) {
@@ -68,6 +103,8 @@ public class GamePanel extends JPanel {
 
     public void startLevel(int levelID, Runnable onWin) {
         onLevelWon = onWin == null ? () -> {} : onWin;
+        restartAction = () -> startLevel(levelID, onLevelWon);
+        paused = false;
         winActionHandled = false;
         if (keyboardInput != null) {
             removeKeyListener(keyboardInput);
@@ -90,6 +127,8 @@ public class GamePanel extends JPanel {
 
     public void startRandomMaze(Maze maze, Runnable onWin) {
         onLevelWon = onWin == null ? () -> {} : onWin;
+        restartAction = () -> startRandomMaze(maze, onLevelWon);
+        paused = false;
         winActionHandled = false;
         if (keyboardInput != null) {
             removeKeyListener(keyboardInput);
@@ -109,6 +148,8 @@ public class GamePanel extends JPanel {
 
     public void startCustomLevel(Path levelPath, Runnable onWin) {
         onLevelWon = onWin == null ? () -> {} : onWin;
+        restartAction = () -> startCustomLevel(levelPath, onLevelWon);
+        paused = false;
         winActionHandled = false;
         if (keyboardInput != null) { removeKeyListener(keyboardInput); keyboardInput.clear(); }
         level = new Level(levelPath);
@@ -126,7 +167,7 @@ public class GamePanel extends JPanel {
             return;
         }
 
-        currentLevel.updateLevel(deltaTime);
+        if (!paused) currentLevel.updateLevel(deltaTime);
     }
 
     private void renderFramebuffer() {
@@ -235,10 +276,67 @@ public class GamePanel extends JPanel {
                     null
             );
             renderObjectiveOverlay(g2);
+            if (paused) renderPauseOverlay(g2);
         } finally {
             g2.dispose();
         }
     }
+
+    private void renderPauseOverlay(Graphics2D g2) {
+        int width = getWidth();
+        int height = getHeight();
+        int panelWidth = Math.min(430, width - 40);
+        int panelHeight = 330;
+        int x = (width - panelWidth) / 2;
+        int y = (height - panelHeight) / 2;
+
+        g2.setColor(new Color(0, 0, 0, 175));
+        g2.fillRect(0, 0, width, height);
+        g2.setColor(new Color(24, 18, 15, 245));
+        g2.fillRoundRect(x, y, panelWidth, panelHeight, 22, 22);
+        g2.setColor(new Color(225, 177, 94));
+        g2.setStroke(new BasicStroke(3f));
+        g2.drawRoundRect(x, y, panelWidth, panelHeight, 22, 22);
+
+        g2.setFont(new Font("Serif", Font.BOLD, 34));
+        String title = "PAUSED";
+        FontMetrics fm = g2.getFontMetrics();
+        g2.setColor(new Color(255, 220, 150));
+        g2.drawString(title, (width - fm.stringWidth(title)) / 2, y + 62);
+
+        int buttonWidth = Math.min(280, panelWidth - 60);
+        int buttonHeight = 48;
+        int buttonX = (width - buttonWidth) / 2;
+        int firstY = y + 92;
+        resumeButton.setBounds(buttonX, firstY, buttonWidth, buttonHeight);
+        restartButton.setBounds(buttonX, firstY + 62, buttonWidth, buttonHeight);
+        quitButton.setBounds(buttonX, firstY + 124, buttonWidth, buttonHeight);
+        drawPauseButton(g2, resumeButton, "RESUME");
+        drawPauseButton(g2, restartButton, "RESTART LEVEL");
+        drawPauseButton(g2, quitButton, "QUIT TO MAP");
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        String hint = "Press ESC to resume";
+        g2.setColor(new Color(190, 175, 150));
+        g2.drawString(hint, (width - g2.getFontMetrics().stringWidth(hint)) / 2, y + panelHeight - 18);
+    }
+
+    private void drawPauseButton(Graphics2D g2, Rectangle bounds, String label) {
+        g2.setColor(new Color(75, 48, 29));
+        g2.fillRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 12, 12);
+        g2.setColor(new Color(225, 177, 94));
+        g2.drawRoundRect(bounds.x, bounds.y, bounds.width, bounds.height, 12, 12);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 17));
+        FontMetrics fm = g2.getFontMetrics();
+        g2.setColor(new Color(255, 232, 190));
+        g2.drawString(label, bounds.x + (bounds.width - fm.stringWidth(label)) / 2,
+                bounds.y + (bounds.height + fm.getAscent() - fm.getDescent()) / 2);
+    }
+
+    public void setOnQuit(Runnable callback) {
+        onQuit = callback == null ? () -> {} : callback;
+    }
+
+    public boolean isPaused() { return paused; }
 
     private void renderObjectiveOverlay(Graphics2D g2) {
         Level current = level;

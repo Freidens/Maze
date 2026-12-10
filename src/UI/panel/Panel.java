@@ -53,6 +53,17 @@ public class Panel extends JPanel implements Scrollable {
         }
     }
 
+    public void setButtonLocked(String actionCommand, boolean locked) {
+        for (Button button : buttons) {
+            if (button.getCommand().equals(actionCommand)) {
+                if (locked) button.lock();
+                else button.unlock();
+                repaint();
+                return;
+            }
+        }
+    }
+
     public synchronized void updatePanel() {
         for (InnerPanel innerPanel : panels) {
             innerPanel.updateInnerPanel(mouseInput);
