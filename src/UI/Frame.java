@@ -2,6 +2,8 @@ package UI;
 
 import Game.Screen.GamePanel;
 import Game.Maze.Editor.MazeEditorPanel;
+import Game.Maze.Generation.RandomMazeGenerator;
+import Game.Maze.Model.Maze;
 import Game.Maze.Storage.MazeStorage;
 import UI.panel.CustomMazeBrowserPanel;
 import java.io.IOException;
@@ -148,6 +150,18 @@ public class Frame extends JFrame {
     public void openCustomBrowse() {
         customMazeBrowser.refreshMazes();
         changePanel("Custom_Browse");
+    }
+
+    public void startRandomMaze() {
+        try {
+            Maze generatedMaze = RandomMazeGenerator.generate();
+            RandomMazeGenerator.validate(generatedMaze);
+            gamePanel.startRandomMaze(generatedMaze, () -> changePanel("Custom_Menu"));
+            changePanel("Gameplay");
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Could not generate a random maze: " + ex.getMessage(),
+                    "Random maze error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void playCustomMaze(int id) {

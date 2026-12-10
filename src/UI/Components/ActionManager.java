@@ -20,7 +20,7 @@ public class ActionManager implements ActionListener {
             case "MENU_PLAY", "CAMPAIGN_BACK", "CUSTOM_BACK", "STORY_BACK" -> frame.changePanel("Mode_Selection");
             case "CUSTOM_CREATE" -> frame.openMazeEditor();
             case "CUSTOM_BROWSE" -> frame.openCustomBrowse();
-            case "CUSTOM_RANDOM" -> {}
+            case "CUSTOM_RANDOM" -> frame.startRandomMaze();
 
             case "MENU_OPTIONS" -> {}
             case "MENU_EXIT" -> {}

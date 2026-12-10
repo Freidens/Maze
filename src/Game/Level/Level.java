@@ -4,6 +4,7 @@ import Game.Engine.Inputs.KeyboardInput;
 import Game.Engine.Collision.CollisionManager;
 import Game.Engine.Rendering.Camera;
 import Game.Entities.Player;
+import Game.Maze.Model.Maze;
 import Game.Tiles.Tile;
 import Game.Tiles.TileType;
 import Utilities.Dimension;
@@ -69,6 +70,45 @@ public class Level {
 
     public Level(Path customLevelPath) {
         this(openCustomLevel(customLevelPath));
+    }
+
+    /** Loads a generated in-memory maze without writing a level file to disk. */
+    public Level(Maze generatedMaze) {
+        this(openGeneratedMaze(generatedMaze));
+    }
+
+    private static InputStream openGeneratedMaze(Maze maze) {
+        if (maze == null) throw new IllegalArgumentException("Generated maze cannot be null.");
+        JsonObject root = new JsonObject();
+        JsonObject levelSize = new JsonObject();
+        levelSize.addProperty("width", maze.getWidth());
+        levelSize.addProperty("height", maze.getHeight());
+        root.add("size", levelSize);
+
+        JsonArray rows = new JsonArray();
+        for (int y = 0; y < maze.getHeight(); y++) {
+            JsonArray row = new JsonArray();
+            for (int x = 0; x < maze.getWidth(); x++) row.add(maze.getCell(x, y));
+            rows.add(row);
+        }
+        root.add("tiles", rows);
+
+        JsonObject playerData = new JsonObject();
+        playerData.add("spawn", pointToJson(maze.getStart()));
+        root.add("player", playerData);
+        root.add("key", pointToJson(maze.getKey()));
+        root.add("exit", pointToJson(maze.getExit()));
+
+        byte[] data = root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return new ByteArrayInputStream(data);
+    }
+
+    private static JsonObject pointToJson(Point point) {
+        if (point == null) throw new IllegalArgumentException("Generated maze objective is missing.");
+        JsonObject json = new JsonObject();
+        json.addProperty("x", point.x);
+        json.addProperty("y", point.y);
+        return json;
     }
 
     private Level(InputStream levelStream) {

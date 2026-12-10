@@ -3,6 +3,7 @@ package Game.Screen;
 
 import Game.Engine.Inputs.KeyboardInput;
 import Game.Level.Level;
+import Game.Maze.Model.Maze;
 import Utilities.GameConfig;
 
 import javax.swing.*;
@@ -83,6 +84,21 @@ public class GamePanel extends JPanel {
                 config.virtualHeight()
         );
 
+        requestFocusInWindow();
+        repaint();
+    }
+
+    public void startRandomMaze(Maze maze, Runnable onWin) {
+        onLevelWon = onWin == null ? () -> {} : onWin;
+        winActionHandled = false;
+        if (keyboardInput != null) {
+            removeKeyListener(keyboardInput);
+            keyboardInput.clear();
+        }
+        level = new Level(maze);
+        keyboardInput = level.getInput();
+        addKeyListener(keyboardInput);
+        level.setViewportSize(config.virtualWidth(), config.virtualHeight());
         requestFocusInWindow();
         repaint();
     }
