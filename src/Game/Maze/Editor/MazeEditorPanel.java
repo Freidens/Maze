@@ -4,11 +4,16 @@ import Game.Maze.Model.Maze;
 import Game.Maze.Solver.MazeSolver;
 import Game.Maze.Storage.MazeStorage;
 import Game.Maze.Stack.Stack;
+import UI.Components.SmoothScroller;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
@@ -26,6 +31,9 @@ public class MazeEditorPanel extends JPanel {
     private Maze strokeBefore;
     private JScrollPane mazeScroll;
     private double zoom = 1.0;
+    private JSlider zoomSlider;
+    private SmoothScroller verticalScroller;
+    private SmoothScroller horizontalScroller;
     private List<Point> solution = Collections.emptyList();
 
     public MazeEditorPanel(Runnable backAction) {
@@ -37,6 +45,7 @@ public class MazeEditorPanel extends JPanel {
         add(buildHeader(), BorderLayout.NORTH);
         add(buildCenter(), BorderLayout.CENTER);
         add(buildFooter(), BorderLayout.SOUTH);
+        installKeyboardShortcuts();
     }
 
     private JComponent buildHeader() {
@@ -82,6 +91,14 @@ public class MazeEditorPanel extends JPanel {
         JScrollPane scroll = mazeScroll;
         scroll.getViewport().setBackground(new Color(18, 13, 10));
         scroll.setBorder(BorderFactory.createLineBorder(new Color(166, 103, 48), 2));
+        scroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        verticalScroller = new SmoothScroller(scroll.getVerticalScrollBar());
+        horizontalScroller = new SmoothScroller(scroll.getHorizontalScrollBar());
+        MouseWheelListener wheelHandler = this::handleScroll;
+        scroll.addMouseWheelListener(wheelHandler);
+        scroll.getViewport().addMouseWheelListener(wheelHandler);
+        gridCanvas.addMouseWheelListener(wheelHandler);
         center.add(tools, BorderLayout.WEST);
         center.add(scroll, BorderLayout.CENTER);
         return center;
@@ -94,11 +111,16 @@ public class MazeEditorPanel extends JPanel {
         JButton redoButton = button("REDO"); redoButton.addActionListener(e -> redo());
         JButton solve = button("SHOW SOLUTION"); solve.addActionListener(e -> showSolution());
         JButton clear = button("CLEAR PATH"); clear.addActionListener(e -> { solution = Collections.emptyList(); gridCanvas.repaint(); });
-        JButton zoomOut = button("-"); zoomOut.addActionListener(e -> setZoom(zoom / 1.2));
-        JButton zoomIn = button("+"); zoomIn.addActionListener(e -> setZoom(zoom * 1.2));
+        zoomSlider = new JSlider(50, 300, 100);
+        zoomSlider.setPreferredSize(new Dimension(170, 28));
+        zoomSlider.setOpaque(false);
+        zoomSlider.setToolTipText("Zoom: 50% to 300%");
+        zoomSlider.addChangeListener(e -> setZoom(zoomSlider.getValue() / 100.0, null, false));
+        JLabel zoomLabel = new JLabel("ZOOM");
+        zoomLabel.setForeground(new Color(255, 220, 165));
         JButton save = button("SAVE MAZE"); save.addActionListener(e -> saveMaze());
         footer.add(undoButton); footer.add(redoButton); footer.add(solve); footer.add(clear);
-        footer.add(zoomOut); footer.add(zoomIn); footer.add(save);
+        footer.add(zoomLabel); footer.add(zoomSlider); footer.add(save);
         return footer;
     }
 
@@ -182,9 +204,66 @@ public class MazeEditorPanel extends JPanel {
         return true;
     }
 
+    private void setZoom(double value, Point mouseInViewport, boolean zoomOutToCenter) {
+        double nextZoom = Math.max(0.5, Math.min(3.0, value));
+        if (Math.abs(nextZoom - zoom) < 0.001) return;
+
+        JViewport viewport = mazeScroll.getViewport();
+        Point oldView = viewport.getViewPosition();
+        Dimension extent = viewport.getExtentSize();
+        Point anchor = zoomOutToCenter || mouseInViewport == null
+                ? new Point(extent.width / 2, extent.height / 2)
+                : mouseInViewport;
+        double oldCellSize = Math.max(8, Math.round(28 * zoom));
+        double newCellSize = Math.max(8, Math.round(28 * nextZoom));
+        double anchorGridX = (oldView.x + anchor.x - gridCanvas.offsetX()) / oldCellSize;
+        double anchorGridY = (oldView.y + anchor.y - gridCanvas.offsetY()) / oldCellSize;
+
+        zoom = nextZoom;
+        if (zoomSlider != null && zoomSlider.getValue() != (int)Math.round(zoom * 100)) {
+            zoomSlider.setValue((int)Math.round(zoom * 100));
+        }
+        gridCanvas.revalidate();
+        gridCanvas.repaint();
+
+        SwingUtilities.invokeLater(() -> {
+            Dimension newExtent = viewport.getExtentSize();
+            int x = (int)Math.round(anchorGridX * newCellSize + gridCanvas.offsetX() - anchor.x);
+            int y = (int)Math.round(anchorGridY * newCellSize + gridCanvas.offsetY() - anchor.y);
+            int maxX = Math.max(0, gridCanvas.getWidth() - newExtent.width);
+            int maxY = Math.max(0, gridCanvas.getHeight() - newExtent.height);
+            viewport.setViewPosition(new Point(Math.max(0, Math.min(x, maxX)), Math.max(0, Math.min(y, maxY))));
+        });
+    }
+
     private void setZoom(double value) {
-        zoom = Math.max(0.5, Math.min(3.0, value));
-        gridCanvas.revalidate(); gridCanvas.repaint();
+        setZoom(value, null, true);
+    }
+
+    private void handleScroll(MouseWheelEvent e) {
+        if (e.isControlDown()) {
+            Point anchor = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), mazeScroll.getViewport());
+            double factor = e.getPreciseWheelRotation() < 0 ? 1.1 : 1.0 / 1.1;
+            setZoom(zoom * factor, anchor, e.getPreciseWheelRotation() > 0);
+        } else if (e.isShiftDown()) {
+            horizontalScroller.handleWheel(e);
+        } else {
+            verticalScroller.handleWheel(e);
+        }
+        e.consume();
+    }
+
+    private void installKeyboardShortcuts() {
+        InputMap input = getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        ActionMap actions = getActionMap();
+        input.put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK), "maze-undo");
+        input.put(KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK), "maze-redo");
+        actions.put("maze-undo", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { undo(); }
+        });
+        actions.put("maze-redo", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { redo(); }
+        });
     }
 
     private void showSolution() {
@@ -230,7 +309,6 @@ public class MazeEditorPanel extends JPanel {
                     if (selectedTool == Tool.WALL || selectedTool == Tool.FLOOR || selectedTool == Tool.ERASER) paintCell(e);
                 }
             });
-            addMouseWheelListener(e -> setZoom(e.getWheelRotation() < 0 ? zoom * 1.1 : zoom / 1.1));
         }
         private void paintCell(MouseEvent e) {
             int size = cellSize();
