@@ -15,6 +15,9 @@ public final class CollisionManager {
 
     private static final int SEARCH_MARGIN_TILES = 2;
 
+    /** Set true temporarily to let the player pass through solid tile hitboxes. */
+    private static final boolean DEBUG_DISABLE_SOLID_COLLISION = false;
+
     private final Tile[][] tiles;
     private final int worldWidth;
     private final int worldHeight;
@@ -38,6 +41,18 @@ public final class CollisionManager {
     public void move(Entity entity, float dx, float dy) {
         if (entity == null) {
             throw new IllegalArgumentException("Entity cannot be null.");
+        }
+
+        if (DEBUG_DISABLE_SOLID_COLLISION) {
+            // Noclip debug mode: ignore tile hitboxes but keep the world bounds.
+            Rectangle2D.Double current = getBounds(entity);
+            double allowedX = clampX(current, dx);
+            entity.setX((float) (entity.getX() + allowedX));
+
+            current = getBounds(entity);
+            double allowedY = clampY(current, dy);
+            entity.setY((float) (entity.getY() + allowedY));
+            return;
         }
 
         moveX(entity, dx);
