@@ -189,4 +189,8 @@ public class Tile {
     public void setOpacity(float opacity) {
         this.opacity = Math.max(0f, Math.min(1f, opacity));
     }
+
+    public float getOpacity() {
+        return opacity;
+    }
 }

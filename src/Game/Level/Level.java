@@ -27,6 +27,11 @@ public class Level {
     // Set to false to hide collision hitboxes after debugging.
     private static final boolean DEBUG_HITBOXES = true;
 
+    // Horizontal wall fade settings.
+    private static final int OCCLUSION_RADIUS_TILES = 2;
+    private static final float OCCLUSION_MIN_OPACITY = 0.25f;
+    private static final float OCCLUSION_FADE_SPEED = 8.0f;
+
     private Dimension size;
     private Player player;
 
@@ -94,10 +99,103 @@ public class Level {
 
     public synchronized void updateLevel(double deltaTime) {
         player.updatePlayer(input);
+        updateTileOcclusion(deltaTime);
+
         int tileSize = GameConfig.get().tileSize();
         int worldWidth = size.width() * tileSize;
         int worldHeight = size.height() * tileSize;
         camera.update(player, worldWidth, worldHeight, deltaTime);
+    }
+
+
+
+
+    /**
+     * Calculates target opacity for walls near an active occlusion hitbox,
+     * then smoothly moves each tile's current opacity toward that target.
+     */
+    private void updateTileOcclusion(double deltaTime) {
+        Rectangle playerBounds = player.getBounds();
+
+        float[][] targetOpacities = new float[tiles.length][];
+        for (int y = 0; y < tiles.length; y++) {
+            targetOpacities[y] = new float[tiles[y].length];
+            java.util.Arrays.fill(targetOpacities[y], 1.0f);
+        }
+
+        // Find every wall occlusion hitbox currently intersecting the player.
+        for (int y = 0; y < tiles.length; y++) {
+            for (int x = 0; x < tiles[y].length; x++) {
+                Tile triggeredTile = tiles[y][x];
+                Hitbox occlusion = triggeredTile.getOcclusionHitbox();
+
+                if (occlusion == null) {
+                    continue;
+                }
+
+                Rectangle occlusionBounds = new Rectangle(
+                        (int) Math.round(occlusion.position().x()),
+                        (int) Math.round(occlusion.position().y()),
+                        occlusion.dimension().width(),
+                        occlusion.dimension().height()
+                );
+
+                if (!playerBounds.intersects(occlusionBounds)) {
+                    continue;
+                }
+
+                int firstX = Math.max(0, x - OCCLUSION_RADIUS_TILES);
+                int lastX = Math.min(
+                        tiles[y].length - 1,
+                        x + OCCLUSION_RADIUS_TILES
+                );
+
+                for (int neighborX = firstX; neighborX <= lastX; neighborX++) {
+                    Tile neighbor = tiles[y][neighborX];
+
+                    if (neighbor.getType() != TileType.WALL
+                            || hasWallAbove(neighborX, y)) {
+                        continue;
+                    }
+
+                    int distance = Math.abs(neighborX - x);
+                    float progress = (float) distance / OCCLUSION_RADIUS_TILES;
+                    float opacity = OCCLUSION_MIN_OPACITY
+                            + progress * (1.0f - OCCLUSION_MIN_OPACITY);
+
+                    // Multiple active hitboxes combine using the lowest opacity.
+                    targetOpacities[y][neighborX] = Math.min(
+                            targetOpacities[y][neighborX],
+                            opacity
+                    );
+                }
+            }
+        }
+
+        // Frame-rate-independent smoothing. deltaTime is measured in seconds.
+        float blend = (float) (1.0 - Math.exp(-OCCLUSION_FADE_SPEED
+                * Math.max(0.0, deltaTime)));
+
+        for (int y = 0; y < tiles.length; y++) {
+            for (int x = 0; x < tiles[y].length; x++) {
+                Tile tile = tiles[y][x];
+
+                float currentOpacity = tile.getOpacity();
+                float targetOpacity = targetOpacities[y][x];
+
+                tile.setOpacity(
+                        currentOpacity + (targetOpacity - currentOpacity) * blend
+                );
+            }
+        }
+    }
+
+    /**
+     * A wall is excluded from fading when another wall is directly above
+     * or below it in the same column.
+     */
+    private boolean hasWallAbove(int x, int y) {
+        return y > 0 && tiles[y - 1][x].getType() == TileType.WALL;
     }
 
 
@@ -183,9 +281,9 @@ public class Level {
                 Hitbox[] hitboxes = null;
 
                 if (type == TileType.WALL) {
-                    int upperHeight = tileSize * 12 / 16;
+                    int upperHeight = tileSize * 8 / 16;
                     hitboxes = new Hitbox[] {
-                            // Occlusion: align with the upper sprite section.
+                            // Occlusion: 16x8 source pixels, scaled to tileSize.
                             new Hitbox(
                                     new Position(
                                             position.x(),
