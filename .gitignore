@@ -3,6 +3,7 @@ out/
 !**/src/main/**/out/
 !**/src/test/**/out/
 .kotlin
+GameData
 
 ### Eclipse ###
 .apt_generated
