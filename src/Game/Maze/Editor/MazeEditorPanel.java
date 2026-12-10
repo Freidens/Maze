@@ -36,12 +36,13 @@ public class MazeEditorPanel extends JPanel {
     private SmoothScroller verticalScroller;
     private SmoothScroller horizontalScroller;
     private List<Point> solution = Collections.emptyList();
+    private final java.util.Map<Tool, JButton> toolButtons = new java.util.EnumMap<>(Tool.class);
 
     public MazeEditorPanel(Runnable backAction) {
         this.backAction = backAction;
         setLayout(new BorderLayout(12, 12));
-        setBackground(new Color(27, 18, 13));
-        setBorder(new EmptyBorder(16, 20, 16, 20));
+        setBackground(new Color(29, 21, 17));
+        setBorder(new EmptyBorder(22, 28, 22, 28));
         maze = new Maze(16, 16);
         add(buildHeader(), BorderLayout.NORTH);
         add(buildCenter(), BorderLayout.CENTER);
@@ -54,9 +55,9 @@ public class MazeEditorPanel extends JPanel {
         header.setOpaque(false);
         JButton back = button("BACK");
         back.addActionListener(e -> backAction.run());
-        JLabel title = new JLabel("CUSTOM MAZE BUILDER", SwingConstants.CENTER);
-        title.setForeground(new Color(242, 190, 103));
-        title.setFont(new Font("Serif", Font.BOLD, 28));
+        JLabel title = new JLabel("MAZE WORKSHOP", SwingConstants.CENTER);
+        title.setForeground(new Color(238, 190, 112));
+        title.setFont(new Font("Serif", Font.BOLD, 30));
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
         right.add(new JLabel("Width")); right.add(widthChoice);
@@ -76,24 +77,24 @@ public class MazeEditorPanel extends JPanel {
         center.setOpaque(false);
         JPanel tools = new JPanel();
         tools.setLayout(new BoxLayout(tools, BoxLayout.Y_AXIS));
-        tools.setBackground(new Color(54, 34, 23));
-        tools.setBorder(new EmptyBorder(12, 10, 12, 10));
-        tools.setPreferredSize(new Dimension(150, 10));
-        tools.add(toolButton("WALL", Tool.WALL));
+        tools.setBackground(new Color(48, 35, 26));
+        tools.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(105, 76, 48)), new EmptyBorder(16, 12, 16, 12)));
+        tools.setPreferredSize(new Dimension(164, 10));
+        tools.add(toolButton("▧   WALL", Tool.WALL));
         tools.add(Box.createVerticalStrut(8));
-        tools.add(toolButton("FLOOR", Tool.FLOOR));
+        tools.add(toolButton("▦   FLOOR", Tool.FLOOR));
         tools.add(Box.createVerticalStrut(8));
-        tools.add(toolButton("START", Tool.START));
+        tools.add(toolButton("S   START", Tool.START));
         tools.add(Box.createVerticalStrut(8));
-        tools.add(toolButton("KEY", Tool.KEY));
+        tools.add(toolButton("◆   KEY", Tool.KEY));
         tools.add(Box.createVerticalStrut(8));
-        tools.add(toolButton("EXIT", Tool.EXIT));
+        tools.add(toolButton("X   EXIT", Tool.EXIT));
         tools.add(Box.createVerticalStrut(8));
-        tools.add(toolButton("ERASER", Tool.ERASER));
+        tools.add(toolButton("⌫   ERASER", Tool.ERASER));
         mazeScroll = new JScrollPane(gridCanvas);
         JScrollPane scroll = mazeScroll;
-        scroll.getViewport().setBackground(new Color(18, 13, 10));
-        scroll.setBorder(BorderFactory.createLineBorder(new Color(166, 103, 48), 2));
+        scroll.getViewport().setBackground(new Color(23, 18, 15));
+        scroll.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(129, 91, 55), 2), BorderFactory.createEmptyBorder(2,2,2,2)));
         // Keep both canvas scrollbars hidden. Navigation is handled by the mouse wheel.
         scroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -158,19 +159,38 @@ public class MazeEditorPanel extends JPanel {
     private JButton toolButton(String label, Tool tool) {
         JButton b = button(label);
         b.setAlignmentX(Component.CENTER_ALIGNMENT);
-        b.addActionListener(e -> selectedTool = tool);
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        toolButtons.put(tool, b);
+        b.addActionListener(e -> selectTool(tool));
+        refreshToolButtons();
         return b;
     }
 
     private JButton button(String text) {
         JButton b = new JButton(text);
         b.setFocusPainted(false);
-        b.setForeground(new Color(255, 224, 166));
-        b.setBackground(new Color(105, 57, 30));
+        b.setForeground(new Color(245, 224, 190));
+        b.setBackground(new Color(77, 55, 39));
+        b.setFont(new Font("SansSerif", Font.BOLD, 12));
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(196, 126, 57), 2),
-                new EmptyBorder(8, 12, 8, 12)));
+                BorderFactory.createLineBorder(new Color(143, 101, 59), 1),
+                new EmptyBorder(9, 12, 9, 12)));
         return b;
+    }
+
+    private void selectTool(Tool tool) { selectedTool = tool; refreshToolButtons(); }
+
+    private void refreshToolButtons() {
+        for (java.util.Map.Entry<Tool, JButton> entry : toolButtons.entrySet()) {
+            boolean active = entry.getKey() == selectedTool;
+            entry.getValue().setBackground(active ? new Color(194, 139, 78) : new Color(77, 55, 39));
+            entry.getValue().setForeground(active ? new Color(38, 27, 19) : new Color(245, 224, 190));
+            entry.getValue().setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(active ? new Color(255, 211, 145) : new Color(143, 101, 59), active ? 2 : 1),
+                    new EmptyBorder(9, 12, 9, 12)));
+        }
     }
 
     private void styleLabelChildren(Container container) {
@@ -352,7 +372,7 @@ public class MazeEditorPanel extends JPanel {
         private int offsetX() { return Math.max(0, (getWidth() - maze.getWidth()*cellSize()) / 2); }
         private int offsetY() { return Math.max(0, (getHeight() - maze.getHeight()*cellSize()) / 2); }
         GridCanvas() {
-            setBackground(new Color(18, 13, 10));
+            setBackground(new Color(23, 18, 15));
             addMouseListener(new MouseAdapter() {
                 @Override public void mousePressed(MouseEvent e) {
                     strokeBefore = maze.copy();
@@ -383,10 +403,12 @@ public class MazeEditorPanel extends JPanel {
             Set<Point> path = new HashSet<>(solution);
             for (int y=0; y<maze.getHeight(); y++) for (int x=0; x<maze.getWidth(); x++) {
                 int px=ox+x*size, py=oy+y*size;
-                Color color = maze.getCell(x,y)==Maze.WALL ? new Color(91,54,34) : new Color(177,133,82);
-                if (path.contains(new Point(x,y))) color = new Color(91,190,104);
+                boolean wall = maze.getCell(x,y)==Maze.WALL;
+                Color color = wall ? new Color(91,59,40) : new Color(145,111,75);
+                if (path.contains(new Point(x,y))) color = new Color(92,145,91);
                 g.setColor(color); g.fillRect(px+1,py+1,size-2,size-2);
-                g.setColor(new Color(45,31,23)); g.drawRect(px,py,size,size);
+                g.setColor(wall ? new Color(119,81,53) : new Color(91,70,49)); g.drawRect(px,py,size,size);
+                if (wall && size >= 18) { g.setColor(new Color(160,111,72,65)); g.drawLine(px+4,py+4,px+size-5,py+4); }
             }
             drawMarker(g, maze.getStart(), new Color(70,170,245), "S", size, ox, oy);
             drawMarker(g, maze.getKey(), new Color(245,190,45), "K", size, ox, oy);
@@ -396,9 +418,9 @@ public class MazeEditorPanel extends JPanel {
         private void drawMarker(Graphics2D g, Point p, Color color, String label, int size, int ox, int oy) {
             if (p == null) return;
             int px=ox+p.x*size, py=oy+p.y*size;
-            g.setColor(color); g.fillRect(px+2,py+2,size-4,size-4);
-            g.setColor(Color.WHITE); g.setFont(new Font("SansSerif",Font.BOLD,Math.max(10,size/2)));
-            g.drawString(label,px+size/3,py+(size*2)/3);
+            g.setColor(color); g.fillRoundRect(px+3,py+3,size-6,size-6,Math.max(6,size/3),Math.max(6,size/3));
+            g.setColor(new Color(255,245,220)); g.setFont(new Font("SansSerif",Font.BOLD,Math.max(10,size/2)));
+            FontMetrics fm=g.getFontMetrics(); g.drawString(label,px+(size-fm.stringWidth(label))/2,py+(size+fm.getAscent()-fm.getDescent())/2);
         }
     }
 

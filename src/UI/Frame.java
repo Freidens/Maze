@@ -6,6 +6,7 @@ import Game.Maze.Generation.RandomMazeGenerator;
 import Game.Maze.Model.Maze;
 import Game.Maze.Storage.MazeStorage;
 import UI.panel.CustomMazeBrowserPanel;
+import UI.panel.CustomMazeMenuPanel;
 import java.io.IOException;
 import UI.Components.ActionManager;
 import UI.Components.SmoothScroller;
@@ -24,7 +25,7 @@ public class Frame extends JFrame {
     private Panel mainMenu;
     private Panel modeSelection;
     private Panel campaignMap;
-    private Panel customMenu;
+    private JComponent customMenu;
     private Panel storyMode;
     private MazeEditorPanel mazeEditor;
     private CustomMazeBrowserPanel customMazeBrowser;
@@ -34,7 +35,7 @@ public class Frame extends JFrame {
     private final CardLayout layout;
     private final JPanel container;
 
-    private volatile Panel currentPanel;
+    private volatile JComponent currentPanel;
     private volatile boolean gameActive = false;
     private static final int CAMPAIGN_LEVEL_COUNT = 10;
     private final Preferences progress = Preferences.userNodeForPackage(Frame.class);
@@ -122,8 +123,8 @@ public class Frame extends JFrame {
             return;
         }
 
-        if (currentPanel != null) {
-            currentPanel.updatePanel();
+        if (currentPanel instanceof Panel panel) {
+            panel.updatePanel();
         }
     }
 
@@ -132,7 +133,7 @@ public class Frame extends JFrame {
         mainMenu = factory.create("Main_Menu");
         modeSelection = factory.create("Mode_Selection");
         campaignMap = factory.create("Campaign_Map");
-        customMenu = factory.create("Custom_Menu");
+        customMenu = new CustomMazeMenuPanel(this::openMazeEditor, this::openCustomBrowse, this::startRandomMaze, () -> changePanel("Mode_Selection"));
         storyMode = factory.create("Story_Mode");
 
         container.add(mainMenu, "Main_Menu");
