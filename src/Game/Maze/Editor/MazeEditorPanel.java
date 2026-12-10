@@ -19,7 +19,7 @@ import java.util.*;
 import java.util.List;
 
 public class MazeEditorPanel extends JPanel {
-    private enum Tool { WALL, FLOOR, START, END, ERASER }
+    private enum Tool { WALL, FLOOR, START, KEY, EXIT, ERASER }
     private final Runnable backAction;
     private Maze maze;
     private Integer editingMazeId;
@@ -85,7 +85,9 @@ public class MazeEditorPanel extends JPanel {
         tools.add(Box.createVerticalStrut(8));
         tools.add(toolButton("START", Tool.START));
         tools.add(Box.createVerticalStrut(8));
-        tools.add(toolButton("END", Tool.END));
+        tools.add(toolButton("KEY", Tool.KEY));
+        tools.add(Box.createVerticalStrut(8));
+        tools.add(toolButton("EXIT", Tool.EXIT));
         tools.add(Box.createVerticalStrut(8));
         tools.add(toolButton("ERASER", Tool.ERASER));
         mazeScroll = new JScrollPane(gridCanvas);
@@ -212,7 +214,8 @@ public class MazeEditorPanel extends JPanel {
             case WALL -> maze.setCell(x, y, Maze.WALL);
             case FLOOR, ERASER -> maze.setCell(x, y, Maze.FLOOR);
             case START -> maze.setStart(cell);
-            case END -> maze.setEnd(cell);
+            case KEY -> maze.setKey(cell);
+            case EXIT -> maze.setExit(cell);
         }
         solution = Collections.emptyList(); gridCanvas.repaint();
     }
@@ -227,7 +230,9 @@ public class MazeEditorPanel extends JPanel {
 
     private boolean sameMaze(Maze a, Maze b) {
         if (a.getWidth()!=b.getWidth() || a.getHeight()!=b.getHeight()
-                || !Objects.equals(a.getStart(),b.getStart()) || !Objects.equals(a.getEnd(),b.getEnd())) return false;
+                || !Objects.equals(a.getStart(), b.getStart())
+                || !Objects.equals(a.getKey(), b.getKey())
+                || !Objects.equals(a.getExit(), b.getExit())) return false;
         for (int y=0;y<a.getHeight();y++) for(int x=0;x<a.getWidth();x++)
             if(a.getCell(x,y)!=b.getCell(x,y)) return false;
         return true;
@@ -296,11 +301,14 @@ public class MazeEditorPanel extends JPanel {
     }
 
     private void showSolution() {
-        if (maze.getStart() == null || maze.getEnd() == null) {
-            JOptionPane.showMessageDialog(this, "Place both a Start and an End point first."); return;
+        if (maze.getStart() == null || maze.getKey() == null || maze.getExit() == null) {
+            JOptionPane.showMessageDialog(this, "Place a Start, Key, and Exit first."); return;
         }
-        solution = MazeSolver.solve(maze);
-        if (solution.isEmpty()) JOptionPane.showMessageDialog(this, "No route connects Start to End.");
+        List<Point> toKey = MazeSolver.solveBetween(maze, maze.getStart(), maze.getKey());
+        List<Point> toExit = MazeSolver.solveBetween(maze, maze.getKey(), maze.getExit());
+        solution = new ArrayList<>(toKey);
+        if (!solution.isEmpty() && !toExit.isEmpty()) solution.addAll(toExit.subList(1, toExit.size()));
+        if (toKey.isEmpty() || toExit.isEmpty()) JOptionPane.showMessageDialog(this, "The Key and Exit must both be reachable from Start.");
         gridCanvas.repaint();
     }
 
@@ -321,11 +329,12 @@ public class MazeEditorPanel extends JPanel {
     }
 
     private void saveMaze() {
-        if (maze.getStart() == null || maze.getEnd() == null) {
-            JOptionPane.showMessageDialog(this, "Place both a Start and an End point before saving."); return;
+        if (maze.getStart() == null || maze.getKey() == null || maze.getExit() == null) {
+            JOptionPane.showMessageDialog(this, "Place a Start, Key, and Exit point before saving."); return;
         }
-        if (MazeSolver.solve(maze).isEmpty()) {
-            JOptionPane.showMessageDialog(this, "This maze has no valid route. Add or remove walls before saving."); return;
+        if (MazeSolver.solveBetween(maze, maze.getStart(), maze.getKey()).isEmpty()
+                || MazeSolver.solveBetween(maze, maze.getKey(), maze.getExit()).isEmpty()) {
+            JOptionPane.showMessageDialog(this, "The Key and Exit must both be reachable from Start. Add or remove walls before saving."); return;
         }
         try {
             int id;
@@ -380,7 +389,8 @@ public class MazeEditorPanel extends JPanel {
                 g.setColor(new Color(45,31,23)); g.drawRect(px,py,size,size);
             }
             drawMarker(g, maze.getStart(), new Color(70,170,245), "S", size, ox, oy);
-            drawMarker(g, maze.getEnd(), new Color(225,76,60), "E", size, ox, oy);
+            drawMarker(g, maze.getKey(), new Color(245,190,45), "K", size, ox, oy);
+            drawMarker(g, maze.getExit(), new Color(225,76,60), "X", size, ox, oy);
             g.dispose();
         }
         private void drawMarker(Graphics2D g, Point p, Color color, String label, int size, int ox, int oy) {

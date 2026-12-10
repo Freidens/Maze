@@ -9,6 +9,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 
@@ -20,6 +22,8 @@ public class GamePanel extends JPanel {
 
     private volatile Level level;
     private KeyboardInput keyboardInput;
+    private Runnable onLevelWon = () -> {};
+    private boolean winActionHandled;
 
     public GamePanel() {
         framebuffer = new BufferedImage(
@@ -33,6 +37,19 @@ public class GamePanel extends JPanel {
         setBackground(Color.BLACK);
         setOpaque(true);
 
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                Level current = level;
+                if (current != null && current.isLevelWon()
+                        && (e.getKeyCode() == KeyEvent.VK_ENTER || e.getKeyCode() == KeyEvent.VK_ESCAPE)
+                        && !winActionHandled) {
+                    winActionHandled = true;
+                    onLevelWon.run();
+                }
+            }
+        });
+
         addFocusListener(new FocusAdapter() {
             @Override
             public void focusLost(FocusEvent e) {
@@ -45,6 +62,12 @@ public class GamePanel extends JPanel {
     }
 
     public void startLevel(int levelID) {
+        startLevel(levelID, () -> {});
+    }
+
+    public void startLevel(int levelID, Runnable onWin) {
+        onLevelWon = onWin == null ? () -> {} : onWin;
+        winActionHandled = false;
         if (keyboardInput != null) {
             removeKeyListener(keyboardInput);
             keyboardInput.clear();
@@ -65,6 +88,12 @@ public class GamePanel extends JPanel {
     }
 
     public void startCustomLevel(Path levelPath) {
+        startCustomLevel(levelPath, () -> {});
+    }
+
+    public void startCustomLevel(Path levelPath, Runnable onWin) {
+        onLevelWon = onWin == null ? () -> {} : onWin;
+        winActionHandled = false;
         if (keyboardInput != null) { removeKeyListener(keyboardInput); keyboardInput.clear(); }
         level = new Level(levelPath);
         keyboardInput = level.getInput();
@@ -189,8 +218,48 @@ public class GamePanel extends JPanel {
                     renderHeight,
                     null
             );
+            renderObjectiveOverlay(g2);
         } finally {
             g2.dispose();
+        }
+    }
+
+    private void renderObjectiveOverlay(Graphics2D g2) {
+        Level current = level;
+        if (current == null) return;
+
+        String status = current.getObjectiveStatus();
+        g2.setFont(new Font("SansSerif", Font.BOLD, 16));
+        FontMetrics metrics = g2.getFontMetrics();
+        int boxWidth = metrics.stringWidth(status) + 28;
+        int boxHeight = 36;
+        g2.setColor(new Color(20, 14, 10, 210));
+        g2.fillRoundRect(16, 16, boxWidth, boxHeight, 10, 10);
+        g2.setColor(new Color(225, 177, 94));
+        g2.drawRoundRect(16, 16, boxWidth, boxHeight, 10, 10);
+        g2.drawString(status, 30, 39);
+
+        if (current.isLevelWon()) {
+            String title = "MAZE CLEARED!";
+            String instruction = "Press ENTER or ESC to continue";
+            Font oldFont = g2.getFont();
+            g2.setFont(new Font("Serif", Font.BOLD, 34));
+            FontMetrics titleMetrics = g2.getFontMetrics();
+            int titleWidth = titleMetrics.stringWidth(title);
+            int panelWidth = Math.max(titleWidth, g2.getFontMetrics(new Font("SansSerif", Font.PLAIN, 16)).stringWidth(instruction)) + 64;
+            int panelHeight = 132;
+            int x = (getWidth() - panelWidth) / 2;
+            int y = (getHeight() - panelHeight) / 2;
+            g2.setColor(new Color(15, 10, 8, 225));
+            g2.fillRoundRect(x, y, panelWidth, panelHeight, 18, 18);
+            g2.setColor(new Color(225, 177, 94));
+            g2.drawRoundRect(x, y, panelWidth, panelHeight, 18, 18);
+            g2.setColor(new Color(255, 220, 150));
+            g2.drawString(title, (getWidth() - titleWidth) / 2, y + 55);
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
+            int instructionWidth = g2.getFontMetrics().stringWidth(instruction);
+            g2.drawString(instruction, (getWidth() - instructionWidth) / 2, y + 94);
+            g2.setFont(oldFont);
         }
     }
 }

@@ -1,15 +1,29 @@
 {
-    "path" : "sprites/tiles/BlockSpriteSheet.png",
+    "path": "sprites/tiles/BlockSpriteSheet.png",
     "cell": {
         "width": 16,
         "height": 28
     },
-    "floor" : {
-        "dimension" : { "width": 16, "height" : 16 },
-        "row" : [0, 1]
+    "floor": {
+        "dimension": {
+            "width": 16,
+            "height": 16
+        },
+        "row": [
+            0,
+            1
+        ]
     },
-    "wall" : {
-        "dimension" : { "width": 16, "height" : 28 },
-        "row" : [2, 3, 4, 5, 6, 7, 8, 9]
+    "wall": {
+        "dimension": {
+            "width": 16,
+            "height": 28
+        },
+        "row": [
+            2,
+            3,
+            4,
+            5
+        ]
     }
 }

@@ -1,6 +1,7 @@
 package Game.Maze.Storage;
 
 import Game.Maze.Model.Maze;
+import Game.Maze.Solver.MazeSolver;
 import com.google.gson.*;
 import java.awt.Point;
 import java.io.IOException;
@@ -74,7 +75,14 @@ public final class MazeStorage {
         for (int y=0; y<maze.getHeight(); y++) for (int x=0; x<maze.getWidth(); x++) cells[y][x] = rows.get(y).getAsJsonArray().get(x).getAsInt();
         maze.restoreCells(cells);
         maze.setStart(readPoint(root.getAsJsonObject("player").getAsJsonObject("spawn")));
-        if (root.has("end")) maze.setEnd(readPoint(root.getAsJsonObject("end")));
+        JsonObject exitData = root.has("exit") ? root.getAsJsonObject("exit")
+                : (root.has("end") ? root.getAsJsonObject("end") : null);
+        if (exitData != null) maze.setExit(readPoint(exitData));
+        if (root.has("key")) maze.setKey(readPoint(root.getAsJsonObject("key")));
+        else if (maze.getStart() != null && maze.getExit() != null) {
+            List<Point> route = MazeSolver.solveBetween(maze, maze.getStart(), maze.getExit());
+            if (route.size() > 2) maze.setKey(route.get(route.size() / 2));
+        }
         return maze;
     }
     private static Point readPoint(JsonObject p) { return new Point(p.get("x").getAsInt(), p.get("y").getAsInt()); }
@@ -87,6 +95,12 @@ public final class MazeStorage {
     public static void update(int id, Maze maze) throws IOException { write(id, maze); }
     private static void write(int id, Maze maze) throws IOException {
         if (maze.getStart() == null) throw new IOException("Maze must have a player spawn point.");
+        if (maze.getKey() == null) throw new IOException("Maze must have a key location.");
+        if (maze.getExit() == null) throw new IOException("Maze must have an exit location.");
+        if (MazeSolver.solveBetween(maze, maze.getStart(), maze.getKey()).isEmpty()
+                || MazeSolver.solveBetween(maze, maze.getKey(), maze.getExit()).isEmpty()) {
+            throw new IOException("The key and exit must be reachable from the player spawn.");
+        }
         Files.createDirectories(DIRECTORY);
         JsonObject root = new JsonObject();
         root.addProperty("LevelID", id);
@@ -95,7 +109,8 @@ public final class MazeStorage {
         for (int y=0; y<maze.getHeight(); y++) { JsonArray row = new JsonArray(); for (int x=0; x<maze.getWidth(); x++) row.add(maze.getCell(x,y)); rows.add(row); }
         root.add("tiles", rows);
         JsonObject player = new JsonObject(); JsonObject spawn = new JsonObject(); spawn.addProperty("x", maze.getStart().x); spawn.addProperty("y", maze.getStart().y); player.add("spawn", spawn); root.add("player", player);
-        if (maze.getEnd() != null) { JsonObject end = new JsonObject(); end.addProperty("x", maze.getEnd().x); end.addProperty("y", maze.getEnd().y); root.add("end", end); }
+        JsonObject key = new JsonObject(); key.addProperty("x", maze.getKey().x); key.addProperty("y", maze.getKey().y); root.add("key", key);
+        JsonObject exit = new JsonObject(); exit.addProperty("x", maze.getExit().x); exit.addProperty("y", maze.getExit().y); root.add("exit", exit);
         Files.writeString(getPath(id), GSON.toJson(root), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
     }
     public static void delete(int id) throws IOException { Files.deleteIfExists(getPath(id)); }

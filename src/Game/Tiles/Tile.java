@@ -21,6 +21,8 @@ public class Tile {
 
     private final Hitbox solidHitbox;
     private final Hitbox occlusionHitbox;
+    private boolean solidCollisionEnabled = true;
+    private boolean exitGate;
 
     private float opacity = 1.0f;
     private final boolean debugInvalid;
@@ -179,7 +181,23 @@ public class Tile {
     }
 
     public Hitbox getSolidHitbox() {
-        return solidHitbox;
+        return solidCollisionEnabled ? solidHitbox : null;
+    }
+
+    public void setSolidCollisionEnabled(boolean enabled) {
+        this.solidCollisionEnabled = enabled;
+    }
+
+    public void setExitGate(boolean exitGate) {
+        this.exitGate = exitGate;
+    }
+
+    public boolean isExitGate() {
+        return exitGate;
+    }
+
+    public Rectangle getWorldBounds() {
+        return new Rectangle((int) position.x(), (int) position.y(), tileSize, tileSize);
     }
 
     public Hitbox getOcclusionHitbox() {

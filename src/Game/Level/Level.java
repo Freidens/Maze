@@ -23,6 +23,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.awt.Point;
 
 public class Level {
 
@@ -36,6 +41,21 @@ public class Level {
 
     private Dimension size;
     private Player player;
+    private Point keyTile;
+    private Point exitTile;
+    private boolean keyCollected;
+    private boolean levelWon;
+    private BufferedImage exitFloorImage;
+    private BufferedImage exitPurpleFloorImage;
+
+    private BufferedImage[] floatingKeyFrames;
+    private BufferedImage[] keyPickupFrames;
+    private int keyAnimationFrame;
+    private double keyAnimationTime;
+    private boolean keyPickupAnimationStarted;
+    private boolean keyPickupAnimationFinished;
+    private static final double FLOATING_KEY_FRAME_TIME = 0.10;
+    private static final double PICKUP_KEY_FRAME_TIME = 0.075;
 
     private final Map<Integer, BufferedImage> tileImages = new HashMap<>();
     private double[][] tileMap;
@@ -56,9 +76,31 @@ public class Level {
         this.input = new KeyboardInput();
         this.camera = new Camera();
         initializeTileImages();
+        initializeKeyAnimations();
         initialize(levelStream);
-        AutoTiler.Result autoTilerResult = AutoTiler.generate(tileMap);
-        tiles = initializeTiles(autoTilerResult.spriteMap(), autoTilerResult.invalid());
+        AutoTiler.Result floorResult = AutoTiler.generate(tileMap);
+        double[][] renderTerrain = copyTerrain(tileMap);
+
+        // Treat the exit as a wall only for visual auto-tiling. Its logical
+        // terrain remains floor so the player can enter the gate trigger.
+        if (exitTile != null) {
+            int exitX = exitTile.x;
+            int exitY = exitTile.y;
+            exitFloorImage = getTileImage(floorResult.spriteMap()[exitY][exitX]);
+            exitPurpleFloorImage = createPurpleFloor(exitFloorImage);
+            renderTerrain[exitY][exitX] = 2.0;
+        }
+
+        AutoTiler.Result autoTilerResult = AutoTiler.generate(renderTerrain);
+        double[][] renderMap = autoTilerResult.spriteMap();
+        if (exitTile != null) {
+            int x = exitTile.x;
+            int y = exitTile.y;
+            int originalWallSprite = (int) Math.round(renderMap[y][x] * 10);
+            renderMap[y][x] = AutoTiler.purpleCounterpart(originalWallSprite) / 10.0;
+        }
+
+        tiles = initializeTiles(renderMap, autoTilerResult.invalid());
         CollisionManager collisionManager = new CollisionManager(tiles, size.width(), size.height(), GameConfig.get().tileSize());
         player.setCollisionManager(collisionManager);
     }
@@ -92,12 +134,15 @@ public class Level {
             int endX = bounds[2];
             int endY = bounds[3];
 
+            renderExitFloor(worldGraphics);
+
             for (int y = startY; y < endY; y++) {
                 for (int x = startX; x < endX; x++) {
                     tiles[y][x].renderLowerLayer(worldGraphics);
                 }
             }
 
+            renderObjectives(worldGraphics);
             player.renderPlayer(worldGraphics);
 
             for (int y = startY; y < endY; y++) {
@@ -115,7 +160,10 @@ public class Level {
     }
 
     public synchronized void updateLevel(double deltaTime) {
+        if (levelWon) return;
         player.updatePlayer(input);
+        updateObjectiveProgress();
+        updateKeyAnimation(deltaTime);
         updateTileOcclusion(deltaTime);
 
         int tileSize = GameConfig.get().tileSize();
@@ -126,6 +174,151 @@ public class Level {
 
 
 
+
+    private void updateObjectiveProgress() {
+        Rectangle playerBounds = player.getBounds();
+        int tileSize = GameConfig.get().tileSize();
+
+        if (!keyCollected && keyTile != null) {
+            Rectangle keyBounds = new Rectangle(keyTile.x * tileSize, keyTile.y * tileSize, tileSize, tileSize);
+            if (playerBounds.intersects(keyBounds)) {
+                keyCollected = true;
+                if (exitTile != null) {
+                    tiles[exitTile.y][exitTile.x].setSolidCollisionEnabled(true);
+                }
+                keyPickupAnimationStarted = true;
+                keyAnimationFrame = 0;
+                keyAnimationTime = 0;
+            }
+        }
+
+        if (keyCollected && exitTile != null) {
+            Rectangle exitBounds = new Rectangle(exitTile.x * tileSize, exitTile.y * tileSize, tileSize, tileSize);
+            if (playerBounds.intersects(exitBounds)) levelWon = true;
+        }
+    }
+
+    private void updateKeyAnimation(double deltaTime) {
+        if (keyTile == null || keyPickupAnimationFinished) return;
+
+        keyAnimationTime += Math.max(0, deltaTime);
+        double frameTime = keyPickupAnimationStarted
+                ? PICKUP_KEY_FRAME_TIME
+                : FLOATING_KEY_FRAME_TIME;
+        int frameCount = keyPickupAnimationStarted
+                ? keyPickupFrames.length
+                : floatingKeyFrames.length;
+
+        while (keyAnimationTime >= frameTime) {
+            keyAnimationTime -= frameTime;
+            keyAnimationFrame++;
+            if (keyAnimationFrame >= frameCount) {
+                if (keyPickupAnimationStarted) {
+                    keyPickupAnimationFinished = true;
+                    keyAnimationFrame = frameCount - 1;
+                    return;
+                }
+                keyAnimationFrame = 0;
+            }
+        }
+    }
+
+    private double[][] copyTerrain(double[][] source) {
+        double[][] copy = new double[source.length][];
+        for (int y = 0; y < source.length; y++) copy[y] = source[y].clone();
+        return copy;
+    }
+
+    private BufferedImage createPurpleFloor(BufferedImage source) {
+        BufferedImage result = new BufferedImage(
+                source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB
+        );
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                int argb = source.getRGB(x, y);
+                int alpha = (argb >>> 24) & 0xFF;
+                if (alpha == 0) continue;
+                int red = (argb >>> 16) & 0xFF;
+                int green = (argb >>> 8) & 0xFF;
+                int blue = argb & 0xFF;
+
+                // Recolor the original floor texture with a restrained purple tint.
+                int purpleRed = Math.min(255, (red * 3 + 105) / 4);
+                int purpleGreen = Math.min(255, (green * 2 + 25) / 4);
+                int purpleBlue = Math.min(255, (blue * 3 + 125) / 4);
+                result.setRGB(x, y, (alpha << 24) | (purpleRed << 16)
+                        | (purpleGreen << 8) | purpleBlue);
+            }
+        }
+        return result;
+    }
+
+    private void renderExitFloor(Graphics2D g2) {
+        if (exitTile == null || exitFloorImage == null) return;
+        int tileSize = GameConfig.get().tileSize();
+        int x = exitTile.x * tileSize;
+        int y = exitTile.y * tileSize;
+
+        g2.drawImage(exitFloorImage, x, y, tileSize, tileSize, null);
+        if (!keyCollected && exitPurpleFloorImage != null) {
+            g2.drawImage(exitPurpleFloorImage, x, y, tileSize, tileSize, null);
+        }
+    }
+
+    private void renderObjectives(Graphics2D g2) {
+        int tileSize = GameConfig.get().tileSize();
+
+        // Exit wall art is rendered by the regular Tile layers so it shares
+        // the original wall's layering, occlusion, and hitbox geometry.
+
+        // The floating loop plays until collection; the 64-frame pickup sequence
+        // then plays once and naturally fades/transcends out.
+        if (keyTile != null && !keyPickupAnimationFinished) {
+            BufferedImage[] frames = keyPickupAnimationStarted ? keyPickupFrames : floatingKeyFrames;
+            if (frames != null && frames.length > 0) {
+                BufferedImage frame = frames[Math.min(keyAnimationFrame, frames.length - 1)];
+                // The key occupies 64x64 world pixels, independent of tile size.
+                int drawWidth = 64;
+                int drawHeight = 64;
+                int x = keyTile.x * tileSize + (tileSize - drawWidth) / 2;
+                int y = keyTile.y * tileSize + (tileSize - drawHeight) / 2;
+                g2.drawImage(frame, x, y, drawWidth, drawHeight, null);
+            }
+        }
+    }
+
+    private void initializeKeyAnimations() {
+        floatingKeyFrames = loadFrames("sprites/keys/PurpleKeyFloating.png", 16, 1, 128, 96);
+        keyPickupFrames = loadFrames("sprites/keys/PurpleKeyPickUp.png", 16, 4, 136, 181);
+    }
+
+    private BufferedImage[] loadFrames(String resourcePath, int columns, int rows, int frameWidth, int frameHeight) {
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(resourcePath)) {
+            if (stream == null) throw new FileNotFoundException("Key animation not found: " + resourcePath);
+            BufferedImage sheet = ImageIO.read(stream);
+            if (sheet == null || sheet.getWidth() != columns * frameWidth || sheet.getHeight() != rows * frameHeight) {
+                throw new IOException("Unexpected key spritesheet dimensions: " + resourcePath);
+            }
+            BufferedImage[] frames = new BufferedImage[columns * rows];
+            for (int i = 0; i < frames.length; i++) {
+                int column = i % columns;
+                int row = i / columns;
+                frames[i] = sheet.getSubimage(
+                        column * frameWidth, row * frameHeight, frameWidth, frameHeight
+                );
+            }
+            return frames;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load key animation: " + resourcePath, e);
+        }
+    }
+
+    public synchronized boolean isLevelWon() { return levelWon; }
+    public synchronized boolean hasCollectedKey() { return keyCollected; }
+    public synchronized String getObjectiveStatus() {
+        if (levelWon) return "MAZE CLEARED!";
+        return keyCollected ? "KEY FOUND - FIND THE EXIT" : "FIND THE KEY";
+    }
 
     /**
      * Calculates target opacity for walls near an active occlusion hitbox,
@@ -285,7 +478,8 @@ public class Level {
                 double spriteID = renderMap[y][x];
 
                 // Gameplay type comes only from the original terrain map.
-                TileType type = (terrain <= 1) ? TileType.FLOOR : TileType.WALL;
+                boolean isExit = exitTile != null && exitTile.x == x && exitTile.y == y;
+                TileType type = (terrain <= 1 && !isExit) ? TileType.FLOOR : TileType.WALL;
                 BufferedImage image = invalid[y][x]
                         ? getTileImage(2.0)
                         : getTileImage(spriteID);
@@ -325,6 +519,11 @@ public class Level {
                         hitboxes,
                         invalid[y][x]
                 );
+
+                if (isExit) {
+                    result[y][x].setExitGate(true);
+                    result[y][x].setSolidCollisionEnabled(keyCollected);
+                }
             }
         }
 
@@ -436,19 +635,75 @@ public class Level {
             int tileSize = GameConfig.get().tileSize();
             this.size = new Dimension(levelSize.get("width").getAsInt(), levelSize.get("height").getAsInt());
             this.tileMap = new double[this.size.height()][this.size.width()];
-            for (int y=0; y<rows.size(); y++) {
+            for (int y = 0; y < rows.size(); y++) {
                 JsonArray columns = rows.get(y).getAsJsonArray();
-                for (int x=0; x<columns.size(); x++) tileMap[y][x] = columns.get(x).getAsDouble();
+                for (int x = 0; x < columns.size(); x++) tileMap[y][x] = columns.get(x).getAsDouble();
             }
+
+            Point spawnTile = readPoint(spawn);
+            JsonObject exitData = loader.has("exit") ? loader.getAsJsonObject("exit")
+                    : (loader.has("end") ? loader.getAsJsonObject("end") : null);
+            if (exitData != null) exitTile = readPoint(exitData);
+            if (loader.has("key")) keyTile = readPoint(loader.getAsJsonObject("key"));
+            if (keyTile == null && exitTile != null) {
+                List<Point> route = findRoute(spawnTile, exitTile);
+                if (route.size() > 2) keyTile = route.get(route.size() / 2);
+            }
+
+            validateObjectiveTile(keyTile, "key");
+            validateObjectiveTile(exitTile, "exit");
+
             GameConfig config = GameConfig.get();
             this.player = new Player(
-                    new Position(spawn.get("x").getAsDouble() * tileSize, spawn.get("y").getAsDouble() * tileSize),
+                    new Position(spawnTile.x * tileSize, spawnTile.y * tileSize),
                     new Dimension(config.playerWidth(), config.playerHeight()),
                     config.playerSpeed()
             );
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to load level data.", e);
         }
+    }
+
+    private Point readPoint(JsonObject point) {
+        return new Point(point.get("x").getAsInt(), point.get("y").getAsInt());
+    }
+
+    private void validateObjectiveTile(Point point, String name) {
+        if (point == null) return;
+        if (point.x < 0 || point.y < 0 || point.x >= size.width() || point.y >= size.height()) {
+            throw new IllegalArgumentException("The " + name + " position is outside the level.");
+        }
+        if (tileMap[point.y][point.x] > 1) {
+            throw new IllegalArgumentException("The " + name + " must be placed on a walkable floor tile.");
+        }
+    }
+
+    private List<Point> findRoute(Point start, Point end) {
+        if (start == null || end == null) return Collections.emptyList();
+        boolean[][] visited = new boolean[size.height()][size.width()];
+        Point[][] previous = new Point[size.height()][size.width()];
+        ArrayDeque<Point> queue = new ArrayDeque<>();
+        queue.add(start);
+        visited[start.y][start.x] = true;
+        int[][] directions = {{0,-1},{1,0},{0,1},{-1,0}};
+        while (!queue.isEmpty()) {
+            Point current = queue.removeFirst();
+            if (current.equals(end)) {
+                List<Point> route = new ArrayList<>();
+                for (Point point = end; point != null; point = previous[point.y][point.x]) route.add(point);
+                Collections.reverse(route);
+                return route;
+            }
+            for (int[] direction : directions) {
+                int x = current.x + direction[0], y = current.y + direction[1];
+                if (x < 0 || y < 0 || x >= size.width() || y >= size.height()
+                        || visited[y][x] || tileMap[y][x] > 1) continue;
+                visited[y][x] = true;
+                previous[y][x] = current;
+                queue.addLast(new Point(x, y));
+            }
+        }
+        return Collections.emptyList();
     }
 
     private int[] getVisibleTileBounds() {

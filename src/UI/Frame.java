@@ -74,7 +74,7 @@ public class Frame extends JFrame {
     }
 
     public void startGame(int levelID) {
-        gamePanel.startLevel(levelID);
+        gamePanel.startLevel(levelID, () -> changePanel("Campaign_Map"));
         changePanel("Gameplay");
     }
 
@@ -151,8 +151,12 @@ public class Frame extends JFrame {
     }
 
     private void playCustomMaze(int id) {
-        try { gamePanel.startCustomLevel(MazeStorage.getPath(id)); changePanel("Gameplay"); }
-        catch (RuntimeException ex) { JOptionPane.showMessageDialog(this, "Could not start this maze: " + ex.getMessage(), "Load error", JOptionPane.ERROR_MESSAGE); }
+        try {
+            gamePanel.startCustomLevel(MazeStorage.getPath(id), this::openCustomBrowse);
+            changePanel("Gameplay");
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Could not start this maze: " + ex.getMessage(), "Load error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void editCustomMaze(int id) {

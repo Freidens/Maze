@@ -192,8 +192,24 @@ public final class AutoTiler {
     }
 
     private static boolean compatible(int a, int b, int direction) {
-        return RULES.get(a).allowedWalls[direction].contains(b)
-                && RULES.get(b).allowedWalls[OPPOSITE[direction]].contains(a);
+        // Purple wall sprites 40-54 are visual counterparts of 20-34.
+        // Normalize them before checking the original reciprocal connection rules.
+        int baseA = originalCounterpart(a);
+        int baseB = originalCounterpart(b);
+        return RULES.get(baseA).allowedWalls[direction].contains(baseB)
+                && RULES.get(baseB).allowedWalls[OPPOSITE[direction]].contains(baseA);
+    }
+
+    private static int originalCounterpart(int spriteId) {
+        return spriteId >= 40 && spriteId <= 54 ? spriteId - 20 : spriteId;
+    }
+
+    /** Returns the purple visual counterpart while retaining the original wall's tiling rules. */
+    public static int purpleCounterpart(int spriteId) {
+        if (spriteId < 20 || spriteId > 34) {
+            throw new IllegalArgumentException("No purple counterpart for wall sprite: " + spriteId);
+        }
+        return spriteId + 20;
     }
 
     private static Map<Cell, Set<Integer>> copy(Map<Cell, Set<Integer>> source) {
