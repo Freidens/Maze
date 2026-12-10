@@ -10,7 +10,7 @@ public class SmoothScroller {
     private double currentPosition;
     private double targetPosition;
     private static final double SCROLL_AMOUNT = 100.0;
-    private static final double EASING = 0.18;
+    private static final double EASING = 0.01;
 
     public SmoothScroller(JScrollBar scrollBar) {
         this.scrollBar = scrollBar;

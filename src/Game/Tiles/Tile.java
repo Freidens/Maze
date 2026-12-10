@@ -22,6 +22,7 @@ public class Tile {
     private final Hitbox solidHitbox;
     private final Hitbox occlusionHitbox;
     private boolean solidCollisionEnabled = true;
+    private boolean visible = true;
     private boolean exitGate;
 
     private float opacity = 1.0f;
@@ -90,6 +91,7 @@ public class Tile {
     }
 
     public void renderLowerLayer(Graphics2D g2) {
+        if (!visible) return;
         int x = (int) position.x();
         int y = (int) position.y();
 
@@ -135,7 +137,7 @@ public class Tile {
     }
 
     public void renderUpperLayer(Graphics2D g2) {
-        if (debugInvalid || type != TileType.WALL) {
+        if (!visible || debugInvalid || type != TileType.WALL) {
             return;
         }
 
@@ -186,6 +188,10 @@ public class Tile {
 
     public void setSolidCollisionEnabled(boolean enabled) {
         this.solidCollisionEnabled = enabled;
+    }
+
+    public void setVisible(boolean visible) {
+        this.visible = visible;
     }
 
     public void setExitGate(boolean exitGate) {

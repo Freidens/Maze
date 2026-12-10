@@ -188,12 +188,6 @@ public final class CollisionManager {
 
                 Tile tile = tiles[y][x];
 
-                // The exit's solid wall hitbox is enabled after key collection,
-                // but the player must be allowed to enter its trigger tile to win.
-                if (tile.isExitGate() && candidate.intersects(tile.getWorldBounds())) {
-                    continue;
-                }
-
                 Hitbox solid = tile.getSolidHitbox();
                 if (solid != null) nearby.add(solid);
             }

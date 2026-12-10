@@ -32,7 +32,7 @@ import java.awt.Point;
 public class Level {
 
     // Set to false to hide collision hitboxes after debugging.
-    private static final boolean DEBUG_HITBOXES = true;
+    private static final boolean DEBUG_HITBOXES = false;
 
     // Horizontal wall fade settings.
     private static final int OCCLUSION_RADIUS_TILES = 2;
@@ -46,7 +46,6 @@ public class Level {
     private boolean keyCollected;
     private boolean levelWon;
     private BufferedImage exitFloorImage;
-    private BufferedImage exitPurpleFloorImage;
 
     private BufferedImage[] floatingKeyFrames;
     private BufferedImage[] keyPickupFrames;
@@ -87,7 +86,6 @@ public class Level {
             int exitX = exitTile.x;
             int exitY = exitTile.y;
             exitFloorImage = getTileImage(floorResult.spriteMap()[exitY][exitX]);
-            exitPurpleFloorImage = createPurpleFloor(exitFloorImage);
             renderTerrain[exitY][exitX] = 2.0;
         }
 
@@ -184,7 +182,9 @@ public class Level {
             if (playerBounds.intersects(keyBounds)) {
                 keyCollected = true;
                 if (exitTile != null) {
-                    tiles[exitTile.y][exitTile.x].setSolidCollisionEnabled(true);
+                    Tile exit = tiles[exitTile.y][exitTile.x];
+                    exit.setVisible(false);
+                    exit.setSolidCollisionEnabled(false);
                 }
                 keyPickupAnimationStarted = true;
                 keyAnimationFrame = 0;
@@ -229,40 +229,14 @@ public class Level {
         return copy;
     }
 
-    private BufferedImage createPurpleFloor(BufferedImage source) {
-        BufferedImage result = new BufferedImage(
-                source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB
-        );
-        for (int y = 0; y < source.getHeight(); y++) {
-            for (int x = 0; x < source.getWidth(); x++) {
-                int argb = source.getRGB(x, y);
-                int alpha = (argb >>> 24) & 0xFF;
-                if (alpha == 0) continue;
-                int red = (argb >>> 16) & 0xFF;
-                int green = (argb >>> 8) & 0xFF;
-                int blue = argb & 0xFF;
-
-                // Recolor the original floor texture with a restrained purple tint.
-                int purpleRed = Math.min(255, (red * 3 + 105) / 4);
-                int purpleGreen = Math.min(255, (green * 2 + 25) / 4);
-                int purpleBlue = Math.min(255, (blue * 3 + 125) / 4);
-                result.setRGB(x, y, (alpha << 24) | (purpleRed << 16)
-                        | (purpleGreen << 8) | purpleBlue);
-            }
-        }
-        return result;
-    }
-
     private void renderExitFloor(Graphics2D g2) {
         if (exitTile == null || exitFloorImage == null) return;
         int tileSize = GameConfig.get().tileSize();
         int x = exitTile.x * tileSize;
         int y = exitTile.y * tileSize;
 
+        // The normal floor is always underneath the temporary purple wall.
         g2.drawImage(exitFloorImage, x, y, tileSize, tileSize, null);
-        if (!keyCollected && exitPurpleFloorImage != null) {
-            g2.drawImage(exitPurpleFloorImage, x, y, tileSize, tileSize, null);
-        }
     }
 
     private void renderObjectives(Graphics2D g2) {
@@ -522,7 +496,8 @@ public class Level {
 
                 if (isExit) {
                     result[y][x].setExitGate(true);
-                    result[y][x].setSolidCollisionEnabled(keyCollected);
+                    result[y][x].setSolidCollisionEnabled(true);
+                    result[y][x].setVisible(true);
                 }
             }
         }
