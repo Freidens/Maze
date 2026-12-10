@@ -1,6 +1,8 @@
 
 package Game.Screen;
 
+import Audio.AudioManager;
+
 import Game.Engine.Inputs.KeyboardInput;
 import Game.Level.Level;
 import Game.Maze.Model.Maze;
@@ -56,6 +58,7 @@ public class GamePanel extends JPanel {
                 if (e.getKeyCode() == KeyEvent.VK_ESCAPE && level != null
                         && !level.isLevelWon() && !level.isCinematicActive()) {
                     paused = !paused;
+                    if (paused) AudioManager.get().pauseMusic(); else AudioManager.get().resumeMusic();
                     if (keyboardInput != null) keyboardInput.clear();
                     repaint();
                     return;
@@ -81,16 +84,20 @@ public class GamePanel extends JPanel {
                 Level current = level;
                 if (current != null && current.isLevelWon()) {
                     if (finishProceedButton.contains(point)) {
+                        AudioManager.get().playEffect("sfx/button");
                         winActionHandled = true;
                         onLevelWon.run();
                     } else if (finishMapButton.contains(point) && !winActionHandled) {
+                        AudioManager.get().playEffect("sfx/button");
                         winActionHandled = true;
                         onQuit.run();
                     }
                     return;
                 }
                 if (pauseToggleButton.contains(point) && current != null && !current.isCinematicActive()) {
+                    AudioManager.get().playEffect("sfx/button");
                     paused = !paused;
+                    if (paused) AudioManager.get().pauseMusic(); else AudioManager.get().resumeMusic();
                     if (keyboardInput != null) keyboardInput.clear();
                     requestFocusInWindow();
                     repaint();
@@ -98,11 +105,15 @@ public class GamePanel extends JPanel {
                 }
                 if (!paused) return;
                 if (resumeButton.contains(point)) {
-                    paused = false; requestFocusInWindow();
+                    AudioManager.get().playEffect("sfx/button");
+                    paused = false; AudioManager.get().resumeMusic(); requestFocusInWindow();
                 } else if (restartButton.contains(point)) {
-                    paused = false; restartAction.run(); requestFocusInWindow();
+                    AudioManager.get().playEffect("sfx/button");
+                    paused = false; AudioManager.get().resumeMusic(); restartAction.run(); requestFocusInWindow();
                 } else if (quitButton.contains(point)) {
+                    AudioManager.get().playEffect("sfx/button");
                     paused = false;
+                    AudioManager.get().resumeMusic();
                     if (keyboardInput != null) keyboardInput.clear();
                     onQuit.run();
                 }
@@ -119,6 +130,7 @@ public class GamePanel extends JPanel {
         onLevelWon = onWin == null ? () -> {} : onWin;
         restartAction = () -> startLevel(levelID, onLevelWon);
         paused = false;
+        AudioManager.get().resumeMusic();
         winActionHandled = false;
         if (keyboardInput != null) {
             removeKeyListener(keyboardInput);
@@ -143,6 +155,7 @@ public class GamePanel extends JPanel {
         onLevelWon = onWin == null ? () -> {} : onWin;
         restartAction = () -> startRandomMaze(maze, onLevelWon);
         paused = false;
+        AudioManager.get().resumeMusic();
         winActionHandled = false;
         if (keyboardInput != null) {
             removeKeyListener(keyboardInput);
@@ -164,6 +177,7 @@ public class GamePanel extends JPanel {
         onLevelWon = onWin == null ? () -> {} : onWin;
         restartAction = () -> startCustomLevel(levelPath, onLevelWon);
         paused = false;
+        AudioManager.get().resumeMusic();
         winActionHandled = false;
         if (keyboardInput != null) { removeKeyListener(keyboardInput); keyboardInput.clear(); }
         level = new Level(levelPath);

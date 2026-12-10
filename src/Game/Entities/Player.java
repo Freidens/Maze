@@ -1,5 +1,7 @@
 package Game.Entities;
 
+import Audio.AudioManager;
+
 import Game.Engine.Inputs.KeyboardInput;
 import Game.Engine.Collision.CollisionManager;
 import Utilities.*;
@@ -12,6 +14,8 @@ public class Player extends Entity {
 
     private Actions state;
     private final Animation animation;
+    private double footstepTimer;
+    private boolean alternateFootstep;
 
     public Player(Position position, Dimension dimension, int speed) {
         super(position, dimension, createHitbox(dimension), speed);
@@ -40,6 +44,21 @@ public class Player extends Entity {
     }
 
     public void updatePlayer(KeyboardInput K) {
+        updatePlayer(K, 1.0 / 60.0);
+    }
+
+    public void updatePlayer(KeyboardInput K, double deltaTime) {
+        boolean moving = K.up || K.down || K.left || K.right;
+        if (moving) {
+            footstepTimer -= Math.max(0, deltaTime);
+            if (footstepTimer <= 0) {
+                AudioManager.get().playEffect(alternateFootstep ? "sfx/step_2" : "sfx/step_1");
+                alternateFootstep = !alternateFootstep;
+                footstepTimer = 0.34;
+            }
+        } else {
+            footstepTimer = 0;
+        }
         if (K.up && K.left) {
             movement.upLeft();
             state = Actions.MOVING_LEFT;

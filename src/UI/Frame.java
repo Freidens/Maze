@@ -1,5 +1,7 @@
 package UI;
 
+import Audio.AudioManager;
+
 import Game.Screen.GamePanel;
 import Game.Maze.Editor.MazeEditorPanel;
 import Game.Maze.Generation.RandomMazeGenerator;
@@ -48,6 +50,7 @@ public class Frame extends JFrame {
         highestUnlockedLevel = Math.max(1, Math.min(CAMPAIGN_LEVEL_COUNT,
                 progress.getInt("campaign.highestUnlockedLevel", 1)));
         initializePanels();
+        installButtonSounds(container);
         refreshCampaignLocks();
 
         gamePanel.setOnQuit(() -> changePanel("Campaign_Map"));
@@ -64,6 +67,13 @@ public class Frame extends JFrame {
 
     public void changePanel(String panel) {
         layout.show(container, panel);
+
+        switch (panel) {
+            case "Main_Menu", "Mode_Selection" -> AudioManager.get().playMusic("menu");
+            case "Campaign_Map", "Story_Mode" -> AudioManager.get().playMusic("campaign");
+            case "Custom_Menu", "Custom_Browse", "Maze_Editor" -> AudioManager.get().playMusic("custom");
+            // Gameplay keeps the music selected by the mode that launched it.
+        }
 
         gameActive = false;
 
@@ -90,6 +100,7 @@ public class Frame extends JFrame {
             return;
         }
         gamePanel.setOnQuit(() -> changePanel("Campaign_Map"));
+        AudioManager.get().playMusic("campaign");
         gamePanel.setFinishProceedLabel(levelID < CAMPAIGN_LEVEL_COUNT
                 ? "PROCEED TO NEXT LEVEL" : "FINISH CAMPAIGN");
         gamePanel.startLevel(levelID, () -> completeCampaignLevel(levelID));
@@ -149,6 +160,16 @@ public class Frame extends JFrame {
         changePanel("Main_Menu");
     }
 
+
+    private void installButtonSounds(Container parent) {
+        for (Component component : parent.getComponents()) {
+            if (component instanceof AbstractButton button) {
+                button.addActionListener(e -> AudioManager.get().playEffect("sfx/button"));
+            }
+            if (component instanceof Container child) installButtonSounds(child);
+        }
+    }
+
     private JScrollPane initializeScrolling(Panel panel) {
         JScrollPane scrollPane = new JScrollPane(
                 panel,
@@ -194,6 +215,7 @@ public class Frame extends JFrame {
             Maze generatedMaze = RandomMazeGenerator.generate();
             RandomMazeGenerator.validate(generatedMaze);
             gamePanel.setOnQuit(() -> changePanel("Custom_Menu"));
+            AudioManager.get().playMusic("custom");
             gamePanel.startRandomMaze(generatedMaze, () -> changePanel("Custom_Menu"));
             changePanel("Gameplay");
         } catch (RuntimeException ex) {
@@ -205,6 +227,7 @@ public class Frame extends JFrame {
     private void playCustomMaze(int id) {
         try {
             gamePanel.setOnQuit(this::openCustomBrowse);
+            AudioManager.get().playMusic("custom");
             gamePanel.startCustomLevel(MazeStorage.getPath(id), this::openCustomBrowse);
             changePanel("Gameplay");
         } catch (RuntimeException ex) {

@@ -1,5 +1,7 @@
 package Game.Level;
 
+import Audio.AudioManager;
+
 import Game.Engine.Inputs.KeyboardInput;
 import Game.Engine.Collision.CollisionManager;
 import Game.Engine.Rendering.Camera;
@@ -238,7 +240,7 @@ public class Level {
         if (cinematicState == CinematicState.ENTERING || cinematicState == CinematicState.EXITING) {
             updateCinematic(deltaTime);
         } else {
-            player.updatePlayer(input);
+            player.updatePlayer(input, deltaTime);
         }
         effectTime += Math.max(0, deltaTime);
         particleSystem.update(deltaTime,
@@ -272,6 +274,7 @@ public class Level {
             Rectangle keyBounds = new Rectangle(keyTile.x * tileSize, keyTile.y * tileSize, tileSize, tileSize);
             if (playerBounds.intersects(keyBounds)) {
                 keyCollected = true;
+                AudioManager.get().playEffect("sfx/key_pickup");
                 if (exitTile != null) {
                     Tile exit = tiles[exitTile.y][exitTile.x];
                     exit.setVisible(false);
