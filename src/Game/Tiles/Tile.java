@@ -67,6 +67,7 @@ public class Tile {
         this.lowerSectionImage = lower;
 
         if (hitboxes != null && type == TileType.WALL) {
+            // Occlusion: 16x12 at (0, 0); solid: 16x16 at (0, 12), scaled to tileSize.
             this.occlusionHitbox = hitboxes[0];
             this.solidHitbox = hitboxes[1];
         } else {

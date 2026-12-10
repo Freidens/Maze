@@ -8,7 +8,6 @@ import java.awt.geom.Rectangle2D;
 
 /**
  * Resolves entity movement against solid tile hitboxes.
- *
  * Tile solid hitboxes are stored in world coordinates. Movement is resolved
  * one axis at a time, which allows the entity to slide along walls.
  */

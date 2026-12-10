@@ -13,12 +13,26 @@ public class Player extends Entity {
     private Actions state;
     private final Animation animation;
 
-    public Player(Position position, Dimension dimension, Hitbox hitbox, int speed) {
-        super(position, dimension, hitbox, speed);
+    public Player(Position position, Dimension dimension, int speed) {
+        super(position, dimension, createHitbox(dimension), speed);
 
         EntityAction actions = new EntityAction("sprites/player/Player.png");
         animation = new Animation(actions);
         state = Actions.IDLE;
+    }
+
+
+    private static Hitbox createHitbox(Dimension dimension) {
+        double scaleX = dimension.width() / 128.0;
+        double scaleY = dimension.height() / 128.0;
+
+        return new Hitbox(
+                new Position(48 * scaleX, 90 * scaleY),
+                new Dimension(
+                        (int) Math.round(32 * scaleX),
+                        (int) Math.round(34 * scaleY)
+                )
+        );
     }
 
     public void setCollisionManager(CollisionManager collisionManager) {

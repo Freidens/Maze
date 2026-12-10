@@ -24,6 +24,9 @@ import java.util.Map;
 
 public class Level {
 
+    // Set to false to hide collision hitboxes after debugging.
+    private static final boolean DEBUG_HITBOXES = true;
+
     private Dimension size;
     private Player player;
 
@@ -33,7 +36,6 @@ public class Level {
 
     private final KeyboardInput input;
     private final Camera camera;
-    private final CollisionManager collisionManager;
 
     public Level(int LevelID) {
         this.input = new KeyboardInput();
@@ -42,7 +44,7 @@ public class Level {
         initialize(LevelID);
         AutoTiler.Result autoTilerResult = AutoTiler.generate(tileMap);
         tiles = initializeTiles(autoTilerResult.spriteMap(), autoTilerResult.invalid());
-        collisionManager = new CollisionManager(
+        CollisionManager collisionManager = new CollisionManager(
                 tiles,
                 size.width(),
                 size.height(),
@@ -81,6 +83,10 @@ public class Level {
                     tiles[y][x].renderUpperLayer(worldGraphics);
                 }
             }
+
+            if (DEBUG_HITBOXES) {
+                renderDebugHitboxes(worldGraphics, startX, startY, endX, endY);
+            }
         } finally {
             worldGraphics.dispose();
         }
@@ -92,6 +98,65 @@ public class Level {
         int worldWidth = size.width() * tileSize;
         int worldHeight = size.height() * tileSize;
         camera.update(player, worldWidth, worldHeight, deltaTime);
+    }
+
+
+    private void renderDebugHitboxes(
+            Graphics2D g2,
+            int startX,
+            int startY,
+            int endX,
+            int endY
+    ) {
+        Stroke originalStroke = g2.getStroke();
+        Color originalColor = g2.getColor();
+
+        try {
+            g2.setStroke(new BasicStroke(2f));
+
+            for (int y = startY; y < endY; y++) {
+                for (int x = startX; x < endX; x++) {
+                    Tile tile = tiles[y][x];
+                    Hitbox occlusion = tile.getOcclusionHitbox();
+                    Hitbox solid = tile.getSolidHitbox();
+
+                    // Blue: wall occlusion hitbox.
+                    if (occlusion != null) {
+                        g2.setColor(Color.BLUE);
+                        g2.drawRect(
+                                (int) Math.round(occlusion.position().x()),
+                                (int) Math.round(occlusion.position().y()),
+                                occlusion.dimension().width(),
+                                occlusion.dimension().height()
+                        );
+                    }
+
+                    // Yellow: wall solid/collision hitbox.
+                    if (solid != null) {
+                        g2.setColor(Color.YELLOW);
+                        g2.drawRect(
+                                (int) Math.round(solid.position().x()),
+                                (int) Math.round(solid.position().y()),
+                                solid.dimension().width(),
+                                solid.dimension().height()
+                        );
+                    }
+                }
+            }
+
+            // Red: player collision hitbox.
+            Rectangle playerBounds = player.getBounds();
+            g2.setColor(Color.RED);
+            g2.drawRect(
+                    playerBounds.x,
+                    playerBounds.y,
+                    playerBounds.width,
+                    playerBounds.height
+            );
+        } finally {
+            g2.setStroke(originalStroke);
+            g2.setColor(originalColor);
+        }
     }
 
 
@@ -118,22 +183,21 @@ public class Level {
                 Hitbox[] hitboxes = null;
 
                 if (type == TileType.WALL) {
-                    int lowerHeight = tileSize * 12 / 16;
+                    int upperHeight = tileSize * 12 / 16;
                     hitboxes = new Hitbox[] {
-                            new Hitbox(
-                                    position,
-                                    new Dimension(tileSize, tileSize)
-                            ),
-
+                            // Occlusion: align with the upper sprite section.
                             new Hitbox(
                                     new Position(
                                             position.x(),
-                                            position.y() + tileSize
+                                            position.y() - upperHeight
                                     ),
-                                    new Dimension(
-                                            tileSize,
-                                            lowerHeight
-                                    )
+                                    new Dimension(tileSize, upperHeight)
+                            ),
+
+                            // Solid: starts at the tile's grid position.
+                            new Hitbox(
+                                    position,
+                                    new Dimension(tileSize, tileSize)
                             )
                     };
                 }
@@ -260,9 +324,9 @@ public class Level {
             JsonObject size = loader.getAsJsonObject("size");
             JsonArray rows = loader.getAsJsonArray("tiles");
             JsonObject player = loader.getAsJsonObject("player");
-            JsonObject position = player.getAsJsonObject("position");
+            JsonObject position = player.getAsJsonObject("spawn");
             JsonObject dimension = player.getAsJsonObject("dimension");
-            JsonObject hitbox = player.getAsJsonObject("hitbox");
+            int tileSize = GameConfig.get().tileSize();
 
             this.size = new Dimension(
                     size.get("width").getAsInt(),
@@ -279,17 +343,13 @@ public class Level {
             }
 
             this.player = new Player(
-                    new Position(position.get("x").getAsInt(), position.get("y").getAsInt()),
-                    new Dimension(dimension.get("width").getAsInt(), dimension.get("height").getAsInt()),
-                    new Hitbox(
-                            new Position(
-                                    hitbox.get("xOffset").getAsInt(),
-                                    hitbox.get("yOffset").getAsInt()
-                            ),
-                            new Dimension(
-                                    hitbox.get("width").getAsInt(),
-                                    hitbox.get("height").getAsInt()
-                            )
+                    new Position(
+                            position.get("x").getAsDouble() * tileSize,
+                            position.get("y").getAsDouble() * tileSize
+                    ),
+                    new Dimension(
+                            dimension.get("width").getAsInt(),
+                            dimension.get("height").getAsInt()
                     ),
                     player.get("speed").getAsInt()
             );
