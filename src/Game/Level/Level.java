@@ -7,6 +7,7 @@ import Game.Engine.Rendering.LightingRenderer;
 import Game.Engine.Rendering.ParticleSystem;
 import Game.Engine.Rendering.PostProcessingRenderer;
 import Game.Entities.Player;
+import Game.Entities.Actions;
 import Game.Maze.Model.Maze;
 import Game.Tiles.Tile;
 import Game.Tiles.TileType;
@@ -49,6 +50,10 @@ public class Level {
     private Point exitTile;
     private boolean keyCollected;
     private boolean levelWon;
+    private enum CinematicState { ENTERING, PLAYING, EXITING, FINISHED }
+    private CinematicState cinematicState = CinematicState.ENTERING;
+    private float cinematicTargetX, cinematicTargetY;
+    private double completionSeconds;
     private BufferedImage exitFloorImage;
 
     private BufferedImage[] floatingKeyFrames;
@@ -215,10 +220,12 @@ public class Level {
         float purpleX = playerCenterX;
         float purpleY = playerCenterY;
         boolean showPurpleLight = keyTile != null && !keyCollected;
+        Point purpleTarget = showPurpleLight ? keyTile : (keyCollected ? exitTile : null);
+        showPurpleLight = purpleTarget != null;
         if (showPurpleLight) {
             int tileSize = GameConfig.get().tileSize();
-            purpleX = keyTile.x * tileSize + tileSize / 2f - camera.getRenderX();
-            purpleY = keyTile.y * tileSize + tileSize / 2f - camera.getRenderY();
+            purpleX = purpleTarget.x * tileSize + tileSize / 2f - camera.getRenderX();
+            purpleY = purpleTarget.y * tileSize + tileSize / 2f - camera.getRenderY();
         }
         lightingRenderer.render(g2, playerCenterX, playerCenterY,
                 purpleX, purpleY, showPurpleLight);
@@ -227,13 +234,18 @@ public class Level {
     }
 
     public synchronized void updateLevel(double deltaTime) {
-        if (levelWon) return;
-        player.updatePlayer(input);
+        if (cinematicState == CinematicState.FINISHED) return;
+        if (cinematicState == CinematicState.ENTERING || cinematicState == CinematicState.EXITING) {
+            updateCinematic(deltaTime);
+        } else {
+            player.updatePlayer(input);
+            completionSeconds += Math.max(0, deltaTime);
+        }
         effectTime += Math.max(0, deltaTime);
         particleSystem.update(deltaTime,
                 player.getX() + player.getDimension().width() / 2f,
                 player.getY() + player.getDimension().height() / 2f);
-        updateObjectiveProgress();
+        if (cinematicState == CinematicState.PLAYING) updateObjectiveProgress();
         updateKeyAnimation(deltaTime);
         updateTileOcclusion(deltaTime);
 
@@ -267,7 +279,9 @@ public class Level {
 
         if (keyCollected && exitTile != null) {
             Rectangle exitBounds = new Rectangle(exitTile.x * tileSize, exitTile.y * tileSize, tileSize, tileSize);
-            if (playerBounds.intersects(exitBounds)) levelWon = true;
+            if (playerBounds.intersects(exitBounds) && cinematicState == CinematicState.PLAYING) {
+                beginExitCinematic();
+            }
         }
     }
 
@@ -707,10 +721,84 @@ public class Level {
                     new Dimension(config.playerWidth(), config.playerHeight()),
                     config.playerSpeed()
             );
+            configureEntryCinematic(spawnTile, tileSize);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to load level data.", e);
         }
     }
+
+    private void configureEntryCinematic(Point spawn, int tileSize) {
+        float targetX = spawn.x * tileSize;
+        float targetY = spawn.y * tileSize;
+        cinematicTargetX = targetX;
+        cinematicTargetY = targetY;
+        int outside = tileSize + Math.max(player.getDimension().width(), player.getDimension().height());
+        if (spawn.x == 0) {
+            player.setX(-outside); player.setY(targetY);
+        } else if (spawn.x == size.width() - 1) {
+            player.setX(size.width() * tileSize + outside - player.getDimension().width()); player.setY(targetY);
+        } else if (spawn.y == 0) {
+            player.setX(targetX); player.setY(-outside);
+        } else {
+            player.setX(targetX); player.setY(size.height() * tileSize + outside - player.getDimension().height());
+        }
+    }
+
+    private void beginExitCinematic() {
+        input.clear();
+        if (cinematicState == CinematicState.EXITING || cinematicState == CinematicState.FINISHED) return;
+        cinematicState = CinematicState.EXITING;
+        int tileSize = GameConfig.get().tileSize();
+        int outside = tileSize + Math.max(player.getDimension().width(), player.getDimension().height());
+        if (exitTile.x == 0) {
+            cinematicTargetX = -outside;
+            cinematicTargetY = player.getY();
+        } else if (exitTile.x == size.width() - 1) {
+            cinematicTargetX = size.width() * tileSize + outside;
+            cinematicTargetY = player.getY();
+        } else if (exitTile.y == 0) {
+            cinematicTargetX = player.getX();
+            cinematicTargetY = -outside;
+        } else {
+            cinematicTargetX = player.getX();
+            cinematicTargetY = size.height() * tileSize + outside;
+        }
+    }
+
+    private void updateCinematic(double deltaTime) {
+        input.clear();
+        float dx = cinematicTargetX - player.getX();
+        float dy = cinematicTargetY - player.getY();
+        float distance = (float) Math.hypot(dx, dy);
+        float step = Math.max(1f, (float) (player.getSpeed() * 60.0 * deltaTime));
+        if (distance <= step || distance == 0) {
+            player.setX(cinematicTargetX);
+            player.setY(cinematicTargetY);
+            if (cinematicState == CinematicState.ENTERING) {
+                cinematicState = CinematicState.PLAYING;
+                completionSeconds = 0;
+            } else if (cinematicState == CinematicState.EXITING) {
+                cinematicState = CinematicState.FINISHED;
+                levelWon = true;
+            }
+            player.updateCinematicAnimation(Actions.IDLE);
+            return;
+        }
+        float vx = dx / distance;
+        float vy = dy / distance;
+        player.setX(player.getX() + vx * step);
+        player.setY(player.getY() + vy * step);
+        Actions action = Math.abs(dx) > Math.abs(dy)
+                ? (dx < 0 ? Actions.MOVING_LEFT : Actions.MOVING_RIGHT)
+                : (dy < 0 ? Actions.MOVING_UP : Actions.MOVING_DOWN);
+        player.updateCinematicAnimation(action);
+    }
+
+    public double getCompletionSeconds() { return completionSeconds; }
+    public boolean isCinematicActive() {
+        return cinematicState == CinematicState.ENTERING || cinematicState == CinematicState.EXITING;
+    }
+    public boolean isFinished() { return cinematicState == CinematicState.FINISHED; }
 
     private Point readPoint(JsonObject point) {
         return new Point(point.get("x").getAsInt(), point.get("y").getAsInt());

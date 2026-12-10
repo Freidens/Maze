@@ -89,6 +89,8 @@ public class Frame extends JFrame {
             return;
         }
         gamePanel.setOnQuit(() -> changePanel("Campaign_Map"));
+        gamePanel.setFinishProceedLabel(levelID < CAMPAIGN_LEVEL_COUNT
+                ? "PROCEED TO NEXT LEVEL" : "FINISH CAMPAIGN");
         gamePanel.startLevel(levelID, () -> completeCampaignLevel(levelID));
         changePanel("Gameplay");
     }

@@ -33,6 +33,10 @@ public class GamePanel extends JPanel {
     private Rectangle resumeButton = new Rectangle();
     private Rectangle restartButton = new Rectangle();
     private Rectangle quitButton = new Rectangle();
+    private final Rectangle pauseToggleButton = new Rectangle();
+    private final Rectangle finishProceedButton = new Rectangle();
+    private final Rectangle finishMapButton = new Rectangle();
+    private String finishProceedLabel = "PROCEED TO NEXT LEVEL";
 
     public GamePanel() {
         framebuffer = new BufferedImage(
@@ -49,19 +53,14 @@ public class GamePanel extends JPanel {
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ESCAPE && level != null && !level.isLevelWon()) {
+                if (e.getKeyCode() == KeyEvent.VK_ESCAPE && level != null
+                        && !level.isLevelWon() && !level.isCinematicActive()) {
                     paused = !paused;
                     if (keyboardInput != null) keyboardInput.clear();
                     repaint();
                     return;
                 }
-                Level current = level;
-                if (current != null && current.isLevelWon()
-                        && (e.getKeyCode() == KeyEvent.VK_ENTER || e.getKeyCode() == KeyEvent.VK_ESCAPE)
-                        && !winActionHandled) {
-                    winActionHandled = true;
-                    onLevelWon.run();
-                }
+                // The finish menu is controlled by its visible buttons.
             }
         });
 
@@ -78,15 +77,27 @@ public class GamePanel extends JPanel {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                if (!paused) return;
                 Point point = e.getPoint();
+                Level current = level;
+                if (current != null && current.isLevelWon()) {
+                    if (finishProceedButton.contains(point)) {
+                        winActionHandled = true;
+                        onLevelWon.run();
+                    } else if (finishMapButton.contains(point)) onQuit.run();
+                    return;
+                }
+                if (pauseToggleButton.contains(point) && current != null && !current.isCinematicActive()) {
+                    paused = !paused;
+                    if (keyboardInput != null) keyboardInput.clear();
+                    requestFocusInWindow();
+                    repaint();
+                    return;
+                }
+                if (!paused) return;
                 if (resumeButton.contains(point)) {
-                    paused = false;
-                    requestFocusInWindow();
+                    paused = false; requestFocusInWindow();
                 } else if (restartButton.contains(point)) {
-                    paused = false;
-                    restartAction.run();
-                    requestFocusInWindow();
+                    paused = false; restartAction.run(); requestFocusInWindow();
                 } else if (quitButton.contains(point)) {
                     paused = false;
                     if (keyboardInput != null) keyboardInput.clear();
@@ -276,10 +287,58 @@ public class GamePanel extends JPanel {
                     null
             );
             renderObjectiveOverlay(g2);
+            if (level != null && !level.isLevelWon() && !level.isCinematicActive()) renderPauseToggle(g2);
             if (paused) renderPauseOverlay(g2);
         } finally {
             g2.dispose();
         }
+    }
+
+    private void renderPauseToggle(Graphics2D g2) {
+        int x = getWidth() - 104;
+        pauseToggleButton.setBounds(x, 18, 86, 42);
+        g2.setColor(new Color(20, 14, 10, 220));
+        g2.fillRoundRect(x, 18, 86, 42, 10, 10);
+        g2.setColor(new Color(225, 177, 94));
+        g2.drawRoundRect(x, 18, 86, 42, 10, 10);
+        g2.setColor(new Color(255, 232, 190));
+        g2.fillRoundRect(x + 12, 28, 4, 22, 2, 2);
+        g2.fillRoundRect(x + 21, 28, 4, 22, 2, 2);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+        g2.drawString("PAUSE", x + 34, 44);
+    }
+
+    private String formatTime(double seconds) {
+        int total = (int) Math.max(0, seconds);
+        return String.format("%02d:%02d", total / 60, total % 60);
+    }
+
+    private void renderFinishMenu(Graphics2D g2, Level current) {
+        int width = getWidth(), height = getHeight();
+        int panelWidth = Math.min(560, width - 40), panelHeight = 330;
+        int x = (width - panelWidth) / 2, y = (height - panelHeight) / 2;
+        g2.setColor(new Color(0, 0, 0, 205));
+        g2.fillRect(0, 0, width, height);
+        g2.setColor(new Color(24, 18, 15, 248));
+        g2.fillRoundRect(x, y, panelWidth, panelHeight, 22, 22);
+        g2.setStroke(new BasicStroke(3f));
+        g2.setColor(new Color(225, 177, 94));
+        g2.drawRoundRect(x, y, panelWidth, panelHeight, 22, 22);
+        g2.setFont(new Font("Serif", Font.BOLD, 36));
+        String title = "CONGRATULATIONS!";
+        FontMetrics fm = g2.getFontMetrics();
+        g2.setColor(new Color(255, 220, 150));
+        g2.drawString(title, (width - fm.stringWidth(title)) / 2, y + 76);
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 19));
+        String time = "Maze completion time: " + formatTime(current.getCompletionSeconds());
+        fm = g2.getFontMetrics();
+        g2.setColor(new Color(235, 215, 180));
+        g2.drawString(time, (width - fm.stringWidth(time)) / 2, y + 132);
+        int bw = Math.min(340, panelWidth - 70), bh = 52, bx = (width - bw) / 2;
+        finishProceedButton.setBounds(bx, y + 174, bw, bh);
+        finishMapButton.setBounds(bx, y + 238, bw, bh);
+        drawPauseButton(g2, finishProceedButton, finishProceedLabel);
+        drawPauseButton(g2, finishMapButton, "BACK TO CAMPAIGN MAP");
     }
 
     private void renderPauseOverlay(Graphics2D g2) {
@@ -330,6 +389,10 @@ public class GamePanel extends JPanel {
         g2.setColor(new Color(255, 232, 190));
         g2.drawString(label, bounds.x + (bounds.width - fm.stringWidth(label)) / 2,
                 bounds.y + (bounds.height + fm.getAscent() - fm.getDescent()) / 2);
+    }
+
+    public void setFinishProceedLabel(String label) {
+        finishProceedLabel = label == null || label.isBlank() ? "CONTINUE" : label;
     }
 
     public void setOnQuit(Runnable callback) {

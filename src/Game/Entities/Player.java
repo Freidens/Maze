@@ -71,6 +71,11 @@ public class Player extends Entity {
         animation.updateAnimation(state);
     }
 
+    public void updateCinematicAnimation(Actions action) {
+        state = action;
+        animation.updateAnimation(action);
+    }
+
     public void renderPlayer(Graphics g2) {
         BufferedImage frame = animation.getCurrentFrame();
 
