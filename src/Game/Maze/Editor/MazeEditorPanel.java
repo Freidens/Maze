@@ -3,7 +3,7 @@ package Game.Maze.Editor;
 import Game.Maze.Model.Maze;
 import Game.Maze.Solver.MazeSolver;
 import Game.Maze.Storage.MazeStorage;
-import Game.Maze.Stack.Stack;
+import Game.Maze.Stack.StackManager;
 import UI.Components.SmoothScroller;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -26,8 +26,8 @@ public class MazeEditorPanel extends JPanel {
     private final GridCanvas gridCanvas = new GridCanvas();
     private final JComboBox<Integer> widthChoice = new JComboBox<>(new Integer[]{16,32,64,128});
     private final JComboBox<Integer> heightChoice = new JComboBox<>(new Integer[]{16,32,64,128});
-    private final Stack undo = new Stack();
-    private final Stack redo = new Stack();
+    private final StackManager undo = new StackManager();
+    private final StackManager redo = new StackManager();
     private Maze strokeBefore;
     private JScrollPane mazeScroll;
     private double zoom = 1.0;
@@ -91,8 +91,10 @@ public class MazeEditorPanel extends JPanel {
         JScrollPane scroll = mazeScroll;
         scroll.getViewport().setBackground(new Color(18, 13, 10));
         scroll.setBorder(BorderFactory.createLineBorder(new Color(166, 103, 48), 2));
+        // Keep both canvas scrollbars hidden. Navigation is handled by the mouse wheel.
         scroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+
         verticalScroller = new SmoothScroller(scroll.getVerticalScrollBar());
         horizontalScroller = new SmoothScroller(scroll.getHorizontalScrollBar());
         MouseWheelListener wheelHandler = this::handleScroll;
@@ -101,6 +103,7 @@ public class MazeEditorPanel extends JPanel {
         gridCanvas.addMouseWheelListener(wheelHandler);
         center.add(tools, BorderLayout.WEST);
         center.add(scroll, BorderLayout.CENTER);
+        center.add(buildZoomControls(), BorderLayout.EAST);
         return center;
     }
 
@@ -111,17 +114,42 @@ public class MazeEditorPanel extends JPanel {
         JButton redoButton = button("REDO"); redoButton.addActionListener(e -> redo());
         JButton solve = button("SHOW SOLUTION"); solve.addActionListener(e -> showSolution());
         JButton clear = button("CLEAR PATH"); clear.addActionListener(e -> { solution = Collections.emptyList(); gridCanvas.repaint(); });
-        zoomSlider = new JSlider(50, 300, 100);
-        zoomSlider.setPreferredSize(new Dimension(170, 28));
-        zoomSlider.setOpaque(false);
-        zoomSlider.setToolTipText("Zoom: 50% to 300%");
-        zoomSlider.addChangeListener(e -> setZoom(zoomSlider.getValue() / 100.0, null, false));
-        JLabel zoomLabel = new JLabel("ZOOM");
-        zoomLabel.setForeground(new Color(255, 220, 165));
         JButton save = button("SAVE MAZE"); save.addActionListener(e -> saveMaze());
         footer.add(undoButton); footer.add(redoButton); footer.add(solve); footer.add(clear);
-        footer.add(zoomLabel); footer.add(zoomSlider); footer.add(save);
+        footer.add(save);
         return footer;
+    }
+
+    private JComponent buildZoomControls() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setOpaque(false);
+        panel.setBorder(new EmptyBorder(8, 8, 8, 0));
+
+        JLabel label = new JLabel("ZOOM", SwingConstants.CENTER);
+        label.setForeground(new Color(255, 220, 165));
+        label.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        zoomSlider = new JSlider(SwingConstants.VERTICAL, 50, 300, 100);
+        zoomSlider.setPreferredSize(new Dimension(48, 220));
+        zoomSlider.setMaximumSize(new Dimension(48, 220));
+        zoomSlider.setOpaque(false);
+        zoomSlider.setMajorTickSpacing(50);
+        zoomSlider.setPaintTicks(true);
+        zoomSlider.setToolTipText("Zoom: 50% to 300%");
+        zoomSlider.addChangeListener(e -> setZoom(zoomSlider.getValue() / 100.0, null, false));
+
+        JLabel percentage = new JLabel("100%", SwingConstants.CENTER);
+        percentage.setForeground(new Color(255, 220, 165));
+        percentage.setAlignmentX(Component.CENTER_ALIGNMENT);
+        zoomSlider.addChangeListener(e -> percentage.setText(zoomSlider.getValue() + "%"));
+
+        panel.add(label);
+        panel.add(Box.createVerticalStrut(8));
+        panel.add(zoomSlider);
+        panel.add(Box.createVerticalStrut(6));
+        panel.add(percentage);
+        return panel;
     }
 
     private JButton toolButton(String label, Tool tool) {
@@ -162,16 +190,16 @@ public class MazeEditorPanel extends JPanel {
 
     private void undo() {
         if (undo.isEmpty()) return;
-        redo.push(maze);
-        maze = undo.pop();
+        redo.pushMaze(maze);
+        maze = undo.popMaze();
         solution = Collections.emptyList();
         gridCanvas.revalidate(); gridCanvas.repaint();
     }
 
     private void redo() {
         if (redo.isEmpty()) return;
-        undo.push(maze);
-        maze = redo.pop();
+        undo.pushMaze(maze);
+        maze = redo.popMaze();
         solution = Collections.emptyList();
         gridCanvas.revalidate(); gridCanvas.repaint();
     }
@@ -190,7 +218,7 @@ public class MazeEditorPanel extends JPanel {
 
     private void finishStroke() {
         if (strokeBefore != null && !sameMaze(strokeBefore, maze)) {
-            undo.push(strokeBefore);
+            undo.pushMaze(strokeBefore);
             redo.clear();
         }
         strokeBefore = null;
